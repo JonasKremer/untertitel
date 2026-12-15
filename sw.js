@@ -1,7 +1,7 @@
 // Offline-Cache: Die App startet auch ohne Internet.
 // Nach einer Änderung an der App die Versionsnummer erhöhen.
-const V = 'untertitel-v1';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const V = 'untertitel-v3';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'wach.mp4', 'stille.m4a'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)));
@@ -16,10 +16,24 @@ self.addEventListener('activate', e => {
   );
 });
 
-// Erst aus dem Cache antworten, im Hintergrund aktualisieren.
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || !r.url.startsWith('http')) return;
+  // Audio/Video: Safari fragt in Teilstücken (Range) an, das regelt der Browser selbst besser.
+  if (r.headers.has('range')) return;
+
+  // Die App-Seite: erst aus dem Netz (damit Updates sofort da sind), offline aus dem Cache.
+  if (r.mode === 'navigate') {
+    e.respondWith(
+      fetch(r).then(res => {
+        if (res.ok) caches.open(V).then(c => c.put('./', res.clone()));
+        return res;
+      }).catch(() => caches.match('./', { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Alles andere: aus dem Cache, im Hintergrund aktualisieren.
   e.respondWith(caches.open(V).then(async c => {
     const hit = await c.match(r, { ignoreSearch: true });
     const net = fetch(r).then(res => {

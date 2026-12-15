@@ -18,7 +18,12 @@
 :root{color-scheme:dark;--bg:#112f2c;--sf:#183c38;--sf2:#204843;--ink:#fbe6a0;--past:#c8be86;--fut:#949670;--dim:#8a906a;--line:#24504a;--acc:#f48067;--on:#112f2c}
 /* Farben: Sanzo Wada, A Dictionary of Color Combinations, Nr. 166 – Deep Slate Green, Naples Yellow, Grenadine Pink */
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iOS: kein Doppeltipp-Zoom, kein Markieren/Lupe beim langen Drücken */
+button,label,.sk,#list p,header,footer .ctl{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Helles Farbschema: dunkles Band hinter der (weißen) Statusleiste */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--sb,transparent);z-index:30;pointer-events:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
@@ -59,7 +64,7 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:6px;paddi
 #list p:active{background:var(--sf2)}
 #list .ts{font-size:12px;line-height:1;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
 #list p.now .ts{color:var(--acc)}
-#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:10px 16px;border-radius:20px;white-space:nowrap;box-shadow:0 8px 24px #0009;z-index:4}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:10px 16px;border-radius:20px;width:max-content;max-width:calc(100% - 32px);text-align:center;box-shadow:0 8px 24px #0009;z-index:4}
 #mode.on{color:var(--acc)}
 #back{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--on);font-weight:700;font-size:15px;min-height:42px;padding:0 18px;border-radius:21px;box-shadow:0 8px 24px #0009}
 </style>
@@ -131,14 +136,14 @@ footer{position:relative;z-index:3;flex:none;padding:6px 16px calc(14px + env(sa
   </div>
   <div class="go">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <input id="jump" inputmode="numeric" placeholder="Zeit vom TV, z. B. 1230" aria-label="Zu Zeit springen">
+    <input id="jump" inputmode="numeric" enterkeyhint="go" autocomplete="off"placeholder="Zeit vom TV, z. B. 1230" aria-label="Zu Zeit springen">
     <button id="gob">Springen</button>
   </div>
 </footer>
 
 <style>
 .sheet{position:fixed;inset:0;background:var(--scrim);z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.sheet .box{background:var(--sf);border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:82vh;display:flex;flex-direction:column;padding:8px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet .box{background:var(--sf);border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:82vh;max-height:82dvh;overscroll-behavior:contain;display:flex;flex-direction:column;padding:8px 18px calc(18px + env(safe-area-inset-bottom))}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:4px auto 12px}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .top h2{font-size:21px;margin:0;flex:1}
@@ -224,7 +229,7 @@ function build(){
   els=subs.map((s,i)=>{const p=document.createElement('p');const ts=document.createElement('span');ts.className='ts';ts.textContent=fmt(s.s);p.append(ts,document.createTextNode(s.t));p.dataset.i=i;list.append(p);return p});
 }
 
-let mode='jump';try{mode=localStorage.getItem('submode')||'jump'}catch(e){}
+let mode='smooth';try{mode=localStorage.getItem('submode2')||'smooth'}catch(e){}
 
 function scrollTo(el,smooth){
   if(!el||Date.now()<userUntil)return;
@@ -279,7 +284,20 @@ function tick(){clearTimeout(tickT);if(!playing)return;
 function startGlide(){clearInterval(glideT);if(playing&&mode==='smooth')glideT=setInterval(()=>{if(!document.hidden)glide()},33)}
 function schedule(){tick();startGlide();if(!playing){clearTimeout(tickT);clearInterval(glideT)}}
 
+/* iOS: Die Wake-Lock-Funktion fehlt bei Home-Bildschirm-Apps bis iOS 18.4.
+   Ersatz: ein winziges, stummes Video in Dauerschleife hält den Bildschirm an. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let nsv=null;
+function noSleep(on){
+  if(on){
+    if(!nsv){nsv=document.createElement('video');nsv.src='wach.mp4';nsv.muted=true;nsv.loop=true;nsv.playsInline=true;
+      nsv.setAttribute('playsinline','');nsv.setAttribute('muted','');nsv.setAttribute('aria-hidden','true');nsv.disablePictureInPicture=true;
+      nsv.style.cssText='position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:.01;pointer-events:none';document.body.append(nsv)}
+    const p=nsv.play();if(p)p.catch(()=>{});
+  }else if(nsv)nsv.pause();
+}
 async function wake(on){
+  if(IOS||!('wakeLock' in navigator))noSleep(on);
   try{if(on&&'wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}
   if(!on&&lock){await lock.release();lock=null}}catch(e){}
 }
@@ -289,17 +307,14 @@ async function wake(on){
 const MS='mediaSession' in navigator;
 let lockOn=false;try{lockOn=localStorage.getItem('sublock')==='1'}catch(e){}
 let aud=null,lastMeta='';
-function silentUrl(){
-  const sr=8000,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b);
-  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
-  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
-}
 function lockAudio(){
   const want=lockOn&&playing&&subs.length>0;
   if(want){
-    if(!aud){aud=new Audio(silentUrl());aud.loop=true;aud.setAttribute('playsinline','')}
+    if(!aud){
+      // Echte Datei statt Blob und 60 s lang: iOS zeigt die Medienanzeige nur für „richtige“, längere Audiowiedergabe.
+      aud=document.createElement('audio');aud.src='stille.m4a';aud.loop=true;aud.preload='auto';
+      aud.setAttribute('playsinline','');aud.setAttribute('aria-hidden','true');document.body.append(aud);
+    }
     if(aud.paused)aud.play().catch(()=>toast('Sperrbildschirm: einmal auf Play tippen'));
     updateMeta(true);
   }else if(aud&&!aud.paused)aud.pause();
@@ -402,7 +417,7 @@ const ICON_S='<path d="M12 4v16M7 15l5 5 5-5"/>',ICON_J='<path d="M6 5h12M6 12h1
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1600)}
 function setMode(m,announce){mode=m;if(typeof schedule==='function'&&playing)setTimeout(schedule);$('mi').innerHTML=m==='smooth'?ICON_S:ICON_J;$('mode').classList.toggle('on',m==='smooth');if(announce)toast(m==='smooth'?'Sanft: Text gleitet mit der Zeit':'Sprung: Text springt zeilenweise');$('mSmooth').setAttribute('aria-pressed',m==='smooth');$('mJump').setAttribute('aria-pressed',m!=='smooth');
   $('mhint').textContent=m==='smooth'?'Der Text gleitet ohne Sprünge mit – schneller, wenn viel gesprochen wird, langsamer in Pausen.':'Der Text steht still und springt weiter, sobald die aktuelle Zeile zu weit unten ist.';
-  try{localStorage.setItem('submode',m)}catch(e){}lastKey='';render(true)}
+  try{localStorage.setItem('submode2',m)}catch(e){}lastKey='';render(true)}
 $('mSmooth').addEventListener('click',()=>setMode('smooth',true));
 $('mJump').addEventListener('click',()=>setMode('jump',true));
 $('mode').addEventListener('click',()=>setMode(mode==='smooth'?'jump':'smooth',true));
@@ -426,7 +441,11 @@ $('gob').addEventListener('click',jump);
 $('jump').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowLeft')setTime(now()-1);if(e.key==='ArrowRight')setTime(now()+1);if(e.key==='Escape')closeSheets()});
 window.addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(playing){lock=null;wake(true);lastKey='';render(true);schedule()}});
+const resume=()=>{if(playing){lock=null;wake(true);lastKey='';render(true);schedule()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else resume()});
+window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+// iOS zeigt :active-Effekte nur, wenn irgendwo ein Touch-Listener hängt
+document.addEventListener('touchstart',()=>{},{passive:true});
 
 const THEMES=[
  {id:'166',n:'Schiefergrün',c:['#112f2c','#fbe6a0','#f48067']},
@@ -450,6 +469,7 @@ function setTheme(id){
   for(const k in v)r.setProperty('--'+k,v[k]);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;
   document.documentElement.style.colorScheme=lumc(bg)>.5?'light':'dark';
+  r.setProperty('--sb',lumc(bg)>.5?ink:'transparent');
   try{localStorage.setItem('subtheme',T.id)}catch(e){}
   $('themes').innerHTML=THEMES.map(t=>`<button data-t="${t.id}" aria-pressed="${t.id===theme}" style="background:${t.c[0]};color:${t.c[1]}"><span class="sw">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b><small>Nr. ${t.id}</small></button>`).join('');
 }
