@@ -47,13 +47,11 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:2px;margi
 header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,#ffffff14,#ffffff00 50%)}
 .ttl{flex:1}
 #hthumb{width:28px;height:40px;border-radius:5px;object-fit:cover;flex:none;margin-right:10px;box-shadow:0 0 0 .5px var(--line)}
-.ttl h1{font-size:17px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden}
-.ttl h1.long{cursor:pointer}
-.ttl h1 span{display:inline-block;will-change:transform}
-/* Zu langer Titel: rechts weich ausblenden statt hart abschneiden */
-.ttl h1.long{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
-.ttl h1.long.moving{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}
-.ttl h1 .gap{display:inline-block;width:44px}
+.ttl h1{font-size:17px;font-weight:600;margin:0;display:flex;align-items:center;gap:4px;min-width:0}
+.ttl h1 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ttl h1 svg{flex:none;color:var(--dim)}
+.ttl{cursor:pointer;border-radius:12px;padding:2px 4px;margin:-2px -4px}
+.ttl:active{background:var(--sf2)}
 .ttl .ep{color:var(--ink);font-weight:700;letter-spacing:.06em;margin-right:10px}
 .live{display:inline-flex;align-items:flex-end;gap:2.5px;height:12px;vertical-align:-1px}
 .live i{width:3px;height:100%;border-radius:1.5px;background:var(--acc);transform-origin:bottom;animation:eq 3.2s ease-in-out infinite}
@@ -65,7 +63,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 </style>
 <header>
   <img id="hthumb" alt="" hidden>
-  <div class="ttl"><h1 id="name"><span id="nameIn">Untertitel</span></h1><p id="sub">Keine Datei geladen</p></div>
+  <div class="ttl" id="ttl" role="button" tabindex="0" aria-label="Folge oder Serie wählen"><h1 id="name"><span id="nameIn">Untertitel</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></h1><p id="sub">Keine Datei geladen</p></div>
   <button id="set" class="ic" aria-label="Darstellung"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 9 5l5 14M5.8 14h6.4M15 19l3.2-8 3.2 8M16 16.6h4.4"/></svg></button>
   <button id="files" class="ic" aria-label="Untertitel"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
 </header>
@@ -195,6 +193,8 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 .row img{width:32px;height:48px;border-radius:4px;object-fit:cover;background:var(--sf2);flex:none}
 .row i{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums;min-width:20px;flex:none}
 .row[aria-pressed=true] i{color:var(--acc)}
+.row[aria-current=true] b{color:var(--acc)}
+#she .busy{opacity:.5}
 .rowbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;color:var(--acc);font-size:17px;cursor:pointer}
 .row input,.row select{flex:1;background:none;border:0;padding:0;font-size:17px;outline:none;color:var(--ink);-webkit-appearance:none;appearance:none}
 .row input::placeholder{color:var(--dim)}
@@ -204,8 +204,8 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 .sbox input{flex:1;background:none;border:0;font-size:17px;outline:none;-webkit-appearance:none;appearance:none;min-height:38px}
 .sbox input::placeholder{color:var(--dim)}
 .sbox input::-webkit-search-cancel-button{-webkit-appearance:none}
-#osl,#osl2{flex:none;background:none;border:0;color:var(--dim);font-size:16px;-webkit-appearance:none;appearance:none;padding:0;max-width:150px;text-align:right;text-align-last:right;direction:rtl}
-#osl option,#osl2 option{direction:ltr}
+#osl,#osl2,#shl{flex:none;background:none;border:0;color:var(--dim);font-size:16px;-webkit-appearance:none;appearance:none;padding:0;max-width:150px;text-align:right;text-align-last:right;direction:rtl}
+#osl option,#osl2 option,#shl option{direction:ltr}
 .seas{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .seas::-webkit-scrollbar{display:none}
 .seas button{flex:none;min-height:34px;padding:0 14px;border-radius:17px;background:var(--sf);color:var(--ink);font-size:15px}
@@ -263,6 +263,16 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
   <p class="lbl">Zuletzt geladen</p>
   <div class="grp" id="libl"></div>
   <div class="grp" style="margin-top:20px"><label class="rowbtn">Datei vom iPhone laden<input id="file" type="file"></label></div>
+</div></div>
+
+<div id="show" class="sheet" hidden><div class="box" role="dialog" aria-label="Serie">
+  <div class="grab"></div>
+  <div class="top"><span></span><h2>Folge wählen</h2><button class="cx x" type="button" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="grp"><button class="row" id="shNew" type="button" aria-label="Andere Serie oder Film suchen"><img id="shImg" alt=""><span class="tt"><b id="shT"></b><small id="shS"></small></span><span style="color:var(--acc);font-size:15px;flex:none">Ändern</span></button></div>
+  <div class="grp" style="margin-top:14px"><label class="row"><span class="tt"><b>Sprache</b></span><select id="shl" aria-label="Sprache der Untertitel"></select><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dim);flex:none"><path d="m2 2 5 5-5 5"/></svg></label></div>
+  <p class="hint" id="shmsg"></p>
+  <div class="seas" id="shs"></div>
+  <div class="grp" id="she" style="margin-top:10px"></div>
 </div></div>
 
 <div id="opts" class="sheet" hidden><div class="box" role="dialog" aria-label="Darstellung">
@@ -481,23 +491,9 @@ function toggle(){
 function status(){const e=$('sub'),m=cur&&cur.meta,ep=m&&epCode(m)?`<span class="ep">S${m.s} E${m.e}</span>`:'';
   if(subs.length&&playing){e.innerHTML=ep+'<span class="live" role="img" aria-label="Läuft mit"><i></i><i></i><i></i><i></i></span>'}
   else if(!subs.length)e.textContent='Keine Datei geladen';else e.innerHTML=ep+'Pausiert'}
-/* Titel: zu lange Namen laufen selten und langsam einmal durch (kurz nach dem Laden, dann alle 90 s) */
-let marqT=0,marqA=null,titleText='';
-/* Lauftext wie bei Musik-Apps: gleichmäßig nach links, der Titel folgt mit Abstand nochmal, bis er wieder am Anfang steht */
-function setTitle(t){const h=$('name'),s_=$('nameIn');titleText=t;h.title=t;clearTimeout(marqT);if(marqA){marqA.cancel();marqA=null}
-  h.classList.remove('moving');s_.textContent=t;
-  requestAnimationFrame(()=>{const long=s_.scrollWidth-h.clientWidth>2;h.classList.toggle('long',long);
-    if(long){s_.innerHTML=`<span class="a">${esc(t)}</span><span class="gap"></span><span class="a" aria-hidden="true">${esc(t)}</span>`;marqT=setTimeout(marquee,4000)}})}
-function marquee(){const h=$('name'),s_=$('nameIn'),first=s_.querySelector('.a'),gap=s_.querySelector('.gap');if(!first)return;
-  const dist=first.offsetWidth+gap.offsetWidth,ms=dist/30*1000; // 30 px pro Sekunde
-  marqA=s_.animate([{transform:'translateX(0)'},{transform:`translateX(${-dist}px)`}],{duration:ms,easing:'linear'});
-  const on=setTimeout(()=>h.classList.add('moving'),250),off=setTimeout(()=>h.classList.remove('moving'),ms-500);
-  marqA.onfinish=()=>{marqA=null;h.classList.remove('moving')}; // danach nur noch auf Antippen
-  marqA.oncancel=()=>{clearTimeout(on);clearTimeout(off)};
-}
-addEventListener('resize',()=>{if(titleText)setTitle(titleText)});
-// Antippen startet den Durchlauf sofort (nur bei zu langen Titeln, nicht doppelt)
-$('name').addEventListener('click',()=>{if(!$('name').classList.contains('long')||marqA)return;clearTimeout(marqT);marquee()});
+function setTitle(t){$('nameIn').textContent=t;$('name').title=t}
+$('ttl').addEventListener('click',()=>openShow());
+$('ttl').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openShow()}});
 
 function save(){try{if(key)localStorage.setItem('subpos:'+key,String(now()))}catch(e){}}
 setInterval(()=>playing&&save(),5000);
@@ -586,7 +582,7 @@ function libHTML(){
     return `<div class="row">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:''}<button class="tt pick" data-i="${i}" style="text-align:left"><b>${esc(title)}</b><small>${esc(sub)}</small></button>${x.name===key?CHK:''}<button class="del" data-i="${i}" aria-label="Löschen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`}).join('');
 }
 function openSheet(id){if(id==='lib'){$('libl').innerHTML=libHTML();nextUI()}$(id).hidden=false}
-function closeSheets(){$('lib').hidden=true;$('opts').hidden=true}
+function closeSheets(){$('lib').hidden=true;$('opts').hidden=true;$('show').hidden=true}
 $('files').addEventListener('click',()=>openSheet('lib'));
 $('set').addEventListener('click',()=>openSheet('opts'));
 $('emptySearch').addEventListener('click',()=>{openSheet('lib');if(!$('osf').hidden)$('osq').focus()});
@@ -853,20 +849,63 @@ function nextUI(){
 function nearEnd(){const n=nextEp(cur&&cur.meta),b=$('nextBtn');
   const show=!!n&&subs.length&&now()>=subs[subs.length-1].s-60;if(b.hidden===show)b.hidden=!show}
 setInterval(nearEnd,1000);
-async function goNext(btn){
-  const m=cur&&cur.meta,n=nextEp(m);if(!n||btn.classList.contains('busy'))return;
-  btn.classList.add('busy');toast('Lade '+epCode(n)+' …');
+// Eine bestimmte Folge in einer Sprache laden: erst aus „Zuletzt geladen“, sonst bester Treffer bei OpenSubtitles
+async function loadEp(n,lang,btn){
+  const m=cur&&cur.meta;if(!m||!m.fid||(btn&&btn.classList.contains('busy')))return false;
+  const meta={...m,s:n.s,e:n.e,lang},name=epTitle(meta)+'.srt';
+  const had=getLib().find(x=>x.name===name&&x.meta&&x.meta.lang===lang);
+  if(had){if(loadText(had.name,had.text,had.img||cur.img,had)){closeSheets();toast(epCode(n)+' geladen')}return true}
+  if(btn)btn.classList.add('busy');toast('Lade '+epCode(n)+' …');
   try{
     const q={parent_feature_id:m.fid,season_number:n.s,episode_number:n.e};
-    const best=osBest(await osQuery({...q,languages:m.lang||$('osl').value}));
-    if(!best){toast('Keine Untertitel für '+epCode(n)+' gefunden');return}
+    const best=osBest(await osQuery({...q,languages:lang}));
+    if(!best){toast('Keine Untertitel für '+epCode(n)+' in dieser Sprache');return false}
     const {txt,remaining}=await osDownload(best.attributes.files[0].file_id);
-    const meta={...m,s:n.s,e:n.e};
     const sec=await osSecond(meta,q);
-    if(loadText(epTitle(meta)+'.srt',txt,cur.img,{meta,text2:sec?sec.text2:'',lang2:sec?sec.lang2:''})){closeSheets();toast(remaining!=null?`${epCode(n)} geladen, noch ${remaining} Downloads heute`:epCode(n)+' geladen')}
-  }catch(err){toast(err.html?'Download ging nicht. Bitte über die Suche laden.':err.message)}
-  finally{btn.classList.remove('busy')}
+    if(loadText(name,txt,cur.img,{meta,text2:sec?sec.text2:'',lang2:sec?sec.lang2:''})){closeSheets();toast(remaining!=null?`${epCode(n)} geladen, noch ${remaining} Downloads heute`:epCode(n)+' geladen')}
+    return true;
+  }catch(err){toast(err.html?'Download ging nicht. Bitte über die Suche laden.':err.message);return false}
+  finally{if(btn)btn.classList.remove('busy')}
 }
+const goNext=btn=>{const m=cur&&cur.meta,n=nextEp(m);if(n)loadEp(n,m.lang||$('osl').value,btn)};
+/* ---------- Serien-Menü (Titel antippen) ---------- */
+const showCache={};let shSeason=null;
+$('shl').innerHTML=OSLANG.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+async function showSeasons(m){
+  if(showCache[m.fid])return showCache[m.fid];
+  try{const r=await fetch(`${OSAPI}/features?feature_id=${encodeURIComponent(m.fid)}`,{headers:osHead(false,false)});
+    const j=await r.json();const a=j.data&&j.data[0]&&j.data[0].attributes;
+    if(a){const seas=osSeasons(a);if(seas.length)return showCache[m.fid]=seas}}catch(err){}
+  return m.eps?m.eps.map(([sn,eps])=>({season_number:sn,episodes:eps.map(e=>({episode_number:e}))})):[];
+}
+function openShow(){
+  const m=cur&&cur.meta;
+  if(!m||!m.fid||m.s==null){openSheet('lib');if(!$('osf').hidden)$('osq').focus();return} // Film oder eigene Datei: gleich zur Suche
+  $('shT').textContent=m.title;$('shS').textContent=`Staffel ${m.s}, Folge ${m.e}`;
+  if(cur.img)$('shImg').src=cur.img;else $('shImg').removeAttribute('src');
+  $('shl').value=m.lang||$('osl').value;$('shmsg').textContent='';
+  shSeason=m.s;$('show').hidden=false;renderShow(null);
+  showSeasons(m).then(seas=>{if(!$('show').hidden)renderShow(seas)});
+}
+function renderShow(seas){
+  const m=cur.meta;seas=seas||(m.eps?m.eps.map(([sn,eps])=>({season_number:sn,episodes:eps.map(e=>({episode_number:e}))})):[{season_number:m.s,episodes:[{episode_number:m.e}]}]);
+  renderShow.seas=seas;
+  $('shs').innerHTML=seas.map(z=>`<button type="button" data-s="${z.season_number}" aria-pressed="${z.season_number===shSeason}">Staffel ${z.season_number}</button>`).join('');
+  const z=seas.find(x=>x.season_number===shSeason)||seas[0];if(!z){$('she').innerHTML='';return}
+  $('she').innerHTML=[...z.episodes].sort((p,q)=>p.episode_number-q.episode_number).map(e=>{const on=z.season_number===m.s&&e.episode_number===m.e;
+    return `<button class="row" type="button" data-e="${e.episode_number}" aria-current="${on}"><i>${e.episode_number}</i><span class="tt"><b>${esc(e.title||'Folge '+e.episode_number)}</b></span>${on?CHK:''}</button>`}).join('');
+  const cb=$('shs').querySelector('[aria-pressed=true]');if(cb)cb.scrollIntoView({block:'nearest',inline:'center'});
+}
+$('shs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shSeason=+b.dataset.s;renderShow(renderShow.seas)});
+$('she').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const n={s:shSeason,e:+b.dataset.e},m=cur.meta;if(n.s===m.s&&n.e===m.e&&$('shl').value===m.lang){closeSheets();return}
+  loadEp(n,$('shl').value,b)});
+// Sprache ändern: aktuelle Folge in der neuen Sprache laden, Position bleibt
+$('shl').addEventListener('change',async()=>{const m=cur.meta,l=$('shl').value;if(l===m.lang)return;
+  $('shmsg').textContent='Lade Folge in der neuen Sprache …';const pos=now(),was=playing;
+  const ok=await loadEp({s:m.s,e:m.e},l,null);
+  if(ok){setTime(pos);if(was&&!playing)toggle();os.lang=l;osSave();$('osl').value=l}else{$('shl').value=m.lang;$('shmsg').textContent=''}});
+$('shNew').addEventListener('click',()=>{$('show').hidden=true;openSheet('lib');if($('osf').hidden)$('ospX').click();else $('osq').focus()});
 $('nextBtn').addEventListener('click',()=>goNext($('nextBtn')));
 $('nextRow').addEventListener('click',e=>{const b=e.target.closest('#nextGo');if(b)goNext(b)});
 /* ---------- Zweite Sprache ---------- */
