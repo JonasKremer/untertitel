@@ -55,7 +55,8 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:6px;paddi
 <style>
 .wrap{flex:1 1 0;position:relative;min-height:0;overflow:hidden}
 #stage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:34vh 10px 55vh;overscroll-behavior:contain}
-.fade{position:absolute;left:0;right:0;height:56px;pointer-events:none;z-index:1}.fade.t{top:0;background:linear-gradient(var(--bg),transparent)}.fade.b{bottom:0;background:linear-gradient(transparent,var(--bg))}
+/* Verlauf: Hintergrundfarbe mit Alpha 0 statt „transparent“ – Safari blendet sonst über Schwarz und es entsteht ein grauer Schleier */
+.fade{position:absolute;left:0;right:0;height:28px;pointer-events:none;z-index:1}.fade.t{top:0;background:linear-gradient(var(--bg),var(--bg0,rgba(17,47,44,0)))}.fade.b{bottom:0;background:linear-gradient(var(--bg0,rgba(17,47,44,0)),var(--bg))}
 #list{max-width:680px;margin:0 auto;--fs:22px}
 #list p{margin:0 0 4px;padding:12px 14px 12px 8px;border-radius:14px;display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:baseline;font-size:var(--fs);line-height:1.42;white-space:pre-line;text-wrap:pretty;cursor:pointer;color:var(--fut);transition:color .3s;contain:layout paint}
 #list p.past{color:var(--past)}
@@ -465,7 +466,7 @@ let theme='166';try{theme=localStorage.getItem('subtheme')||'166'}catch(e){}
 function setTheme(id){
   const T=THEMES.find(t=>t.id===id)||THEMES[0];theme=T.id;const [bg,ink,acc]=T.c,r=document.documentElement.style;
   const v={bg,ink,acc,on:crc(bg,acc)>=crc(ink,acc)?bg:ink,past:atLeast(ink,bg,.78,7),fut:atLeast(ink,bg,.56,4.6),dim:atLeast(ink,bg,.5,4),
-    sf:mixc(ink,bg,.08),sf2:mixc(ink,bg,.14),line:mixc(ink,bg,.18),ln:mixc(ink,bg,.24),gapbg:mixc(ink,bg,.04),glow:acc+'33',scrim:bg+'cc'};
+    sf:mixc(ink,bg,.08),sf2:mixc(ink,bg,.14),line:mixc(ink,bg,.18),ln:mixc(ink,bg,.24),gapbg:mixc(ink,bg,.04),glow:acc+'33',scrim:bg+'cc',bg0:bg+'00'};
   for(const k in v)r.setProperty('--'+k,v[k]);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;
   document.documentElement.style.colorScheme=lumc(bg)>.5?'light':'dark';

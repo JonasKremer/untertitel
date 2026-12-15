@@ -1,6 +1,6 @@
 // Offline-Cache: Die App startet auch ohne Internet.
 // Nach einer Änderung an der App die Versionsnummer erhöhen.
-const V = 'untertitel-v3';
+const V = 'untertitel-v4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'wach.mp4', 'stille.m4a'];
 
 self.addEventListener('install', e => {
