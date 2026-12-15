@@ -130,7 +130,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 
 <style>
 /* Schwebende Steuerleiste: Text läuft darunter durch, Glas mit Unschärfe, Lichtkante oben */
-footer{position:fixed;z-index:3;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:10px 14px 12px;display:grid;gap:8px;
+footer{position:fixed;z-index:3;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:10px 14px 14px;display:grid;gap:8px;
   border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
   box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 .5px #ffffff1f,inset 0 -1px 0 #0000001a,0 12px 32px #00000059,0 2px 6px #00000033}
 footer::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,#ffffff14,#ffffff00 45%)}
@@ -147,8 +147,8 @@ footer::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 .sk:active{opacity:.4}
 #play{width:64px;height:64px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 26px var(--glow),0 0 0 6px var(--glow2)}
 #play:active{opacity:.75}
-.go{display:flex;align-items:center;background:#ffffff12;box-shadow:inset 0 0 0 .5px #ffffff14;border-radius:18px;padding-left:12px;max-width:400px;width:100%;margin:0 auto}
-.go svg{flex:none;color:var(--dim)}
+.go{display:flex;align-items:center;background:#ffffff12;box-shadow:inset 0 0 0 .5px #ffffff14;border-radius:16px;padding-left:12px;max-width:400px;width:100%;margin:0 auto}
+.go svg{flex:none;color:var(--dim);width:15px;height:15px;transform:translateY(-1px)} /* Mitte der Uhr auf Mitte der Großbuchstaben */
 .go input{flex:1;background:none;border:0;min-height:40px;padding:0 8px;font-size:16px;outline:none}
 .go input::placeholder{color:var(--dim)}
 .go button{min-height:40px;padding:0 14px;color:var(--acc);font-size:16px}
@@ -164,7 +164,7 @@ footer::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
   </div>
   <div class="go">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <input id="jump" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="Zeit vom TV, z. B. 1230" aria-label="Zu Zeit springen">
+    <input id="jump" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="Zeit vom TV, z. B. 12:30" aria-label="Zu Zeit springen">
     <button id="gob">Springen</button>
   </div>
 </footer>
@@ -196,6 +196,9 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 .row[aria-current=true] b{color:var(--acc)}
 #she .busy{opacity:.5}
 .rowbtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;color:var(--acc);font-size:17px;cursor:pointer}
+.tgl{flex:none!important;-webkit-appearance:none;appearance:none;width:51px;height:31px;border-radius:16px;background:var(--sf3);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.tgl::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0004;transition:transform .2s}
+.tgl:checked{background:var(--acc)}.tgl:checked::after{transform:translateX(20px)}
 .row input,.row select{flex:1;background:none;border:0;padding:0;font-size:17px;outline:none;color:var(--ink);-webkit-appearance:none;appearance:none}
 .row input::placeholder{color:var(--dim)}
 .search{display:flex;align-items:center;gap:10px}
@@ -256,6 +259,7 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
     <div class="grp">
       <div class="row"><input id="osuser" name="username" type="text" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>
       <div class="row"><input id="ospass" name="password" type="password" placeholder="Passwort" autocomplete="current-password" required></div>
+      <label class="row"><span class="tt"><b>Zugangsdaten speichern</b></span><input id="osrem" class="tgl" type="checkbox" checked></label>
       <button class="rowbtn" id="osdo" type="submit">Anmelden</button>
     </div>
   </form>
@@ -499,7 +503,9 @@ function save(){try{if(key)localStorage.setItem('subpos:'+key,String(now()))}cat
 setInterval(()=>playing&&save(),5000);
 
 const getLib=()=>{try{return JSON.parse(localStorage.getItem('sublib')||'[]')}catch(e){return[]}};
-function putLib(lib){for(;;){try{localStorage.setItem('sublib',JSON.stringify(lib));return}catch(e){if(lib.length<=1)return;lib.pop()}}}
+// Gespeicherte Untertitel höchstens ~2 MB, damit Anmeldung und Positionen immer Platz haben
+function putLib(lib){for(;;){const j=JSON.stringify(lib);if(j.length>2e6&&lib.length>1){lib.pop();continue}
+  try{localStorage.setItem('sublib',j);return}catch(e){if(lib.length<=1)return;lib.pop()}}}
 // Zweite Sprache den Zeilen zuordnen: jede Zeile der zweiten Datei geht an die Zeile mit der größten zeitlichen Überschneidung
 function pair(main,sec){
   const out=main.map(()=>[]);let j=0;
@@ -643,6 +649,9 @@ $('play').addEventListener('click',toggle);
 $('seek').addEventListener('input',e=>setTime(+e.target.value));
 const jump=()=>{const v=$('jump').value.trim();if(!v)return;let p;if(/^\d+$/.test(v)&&v.length>2){const d=v.padStart(6,'0');p=[+d.slice(0,-4),+d.slice(-4,-2),+d.slice(-2)]}else p=v.split(/[:.,\s]/).map(Number);const s=p.length>2?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0];if(!isNaN(s)){setTime(s);$('jump').value='';$('jump').blur()}};
 $('gob').addEventListener('click',jump);
+// Doppelpunkte beim Tippen automatisch setzen: 123 → 1:23, 1234 → 12:34, 12345 → 1:23:45
+$('jump').addEventListener('input',()=>{const el=$('jump'),d=el.value.replace(/\D/g,'').slice(0,6);
+  el.value=d.length<3?d:d.length<5?d.slice(0,-2)+':'+d.slice(-2):d.slice(0,-4)+':'+d.slice(-4,-2)+':'+d.slice(-2)});
 $('jump').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowLeft')setTime(now()-1);if(e.key==='ArrowRight')setTime(now()+1);if(e.key==='Escape')closeSheets()});
 window.addEventListener('pagehide',save);
@@ -657,7 +666,16 @@ document.addEventListener('touchstart',()=>{},{passive:true});
 const OSAPI='https://api.opensubtitles.com/api/v1';
 const OSLANG=[['de','Deutsch'],['en','Englisch'],['es','Spanisch'],['fr','Französisch'],['it','Italienisch'],['nl','Niederländisch'],['pl','Polnisch'],['pt-br','Portugiesisch (BR)'],['pt-pt','Portugiesisch'],['tr','Türkisch'],['sv','Schwedisch'],['da','Dänisch'],['no','Norwegisch'],['fi','Finnisch'],['ja','Japanisch'],['ko','Koreanisch'],['zh-cn','Chinesisch']];
 let os={};try{os=JSON.parse(localStorage.getItem('oscfg')||'{}')}catch(e){}
-const osSave=()=>{try{localStorage.setItem('oscfg',JSON.stringify(os))}catch(e){}};
+const osSave=()=>{const keep=os.remember===false?{...os,user:'',pass:'',token:''}:os,j=JSON.stringify(keep);
+  for(let i=0;i<20;i++){try{localStorage.setItem('oscfg',j);break}catch(e){const lib=getLib();if(!lib.length)break;lib.pop();try{localStorage.setItem('sublib',JSON.stringify(lib))}catch(err){}}}
+  idbPut('oscfg',keep)};
+// Zweite Kopie der Anmeldung in IndexedDB, falls iOS den kleinen Speicher einmal leert
+function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('untertitel',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+function idbPut(k,v){idb().then(db=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(JSON.parse(JSON.stringify(v)),k)}).catch(()=>{})}
+function idbGet(k){return idb().then(db=>new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})).catch(()=>null)}
+if(!(os.user&&os.pass))idbGet('oscfg').then(v=>{if(v&&v.user&&v.pass&&!os.user){os={...v,...os,user:v.user,pass:v.pass};try{localStorage.setItem('oscfg',JSON.stringify(os))}catch(e){}osView(false)}});
+// Speicher bitten, die Daten nicht automatisch zu löschen
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 const osMsg=(t,html)=>{const m=$('osmsg');if(html)m.innerHTML=t;else m.textContent=t||''};
 $('osl').innerHTML=OSLANG.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
 $('osl').value=os.lang||'de';
@@ -675,14 +693,14 @@ $('oslogin').addEventListener('submit',async e=>{
   e.preventDefault();
   const u=$('osuser').value.trim(),pw=$('ospass').value;if(!u||!pw)return;
   $('osdo').disabled=true;osMsg('Melde an …');
-  os.user=u;os.pass=pw;os.token='';os.base='';
+  os.user=u;os.pass=pw;os.token='';os.base='';os.remember=$('osrem').checked;
   try{await osLogin();osSave();document.activeElement.blur();osView(false);osMsg('')}
-  catch(err){os.user='';os.pass='';osSave();osMsg(err.message||'Keine Verbindung zu OpenSubtitles.')}
+  catch(err){if(err.wrong){os.user='';os.pass='';osSave()}else osSave();osView(false);osMsg(err.message||'Keine Verbindung zu OpenSubtitles.')}
   finally{$('osdo').disabled=false}
 });
 $('oslogout').addEventListener('click',()=>{
   if(os.token)fetch(osBase()+'/logout',{method:'DELETE',headers:osHead()}).catch(()=>{});
-  os.user='';os.pass='';os.token='';os.base='';os.allowed=0;osSave();$('ospass').value='';osView(false);osMsg('');
+  os.user='';os.pass='';os.token='';os.base='';os.allowed=0;osSave();idbPut('oscfg',{});$('ospass').value='';osView(false);osMsg('');
 });
 function osHead(json,auth=true){
   const h={'Accept':'application/json','Api-Key':OSKEY,'X-User-Agent':'Untertitel-Player v1.0'};
@@ -693,7 +711,7 @@ function osHead(json,auth=true){
 const osBase=()=>os.base?`https://${os.base}/api/v1`:OSAPI;
 async function osLogin(){
   const r=await fetch(OSAPI+'/login',{method:'POST',headers:osHead(true,false),body:JSON.stringify({username:os.user,password:os.pass})});
-  if(!r.ok){os.token='';osSave();throw new Error(r.status===401?'Benutzername oder Passwort stimmt nicht.':'Anmeldung fehlgeschlagen ('+r.status+').')}
+  if(!r.ok){os.token='';osSave();const e=new Error(r.status===401?'Benutzername oder Passwort stimmt nicht.':'Anmeldung gerade nicht möglich ('+r.status+'). Deine Daten bleiben gespeichert.');e.wrong=r.status===401;throw e}
   const j=await r.json();os.token=j.token;os.base=j.base_url||'';os.tokenAt=Date.now();os.allowed=j.user&&j.user.allowed_downloads;osSave();
 }
 async function osAuth(){if(os.user&&os.pass&&(!os.token||Date.now()-(os.tokenAt||0)>20*3600e3))await osLogin()}
