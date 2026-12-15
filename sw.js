@@ -1,6 +1,6 @@
 // Offline-Cache: Die App startet auch ohne Internet.
 // Nach einer Änderung an der App die Versionsnummer erhöhen.
-const V = 'untertitel-v4';
+const V = 'untertitel-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'wach.mp4', 'stille.m4a'];
 
 self.addEventListener('install', e => {
@@ -21,6 +21,9 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET' || !r.url.startsWith('http')) return;
   // Audio/Video: Safari fragt in Teilstücken (Range) an, das regelt der Browser selbst besser.
   if (r.headers.has('range')) return;
+  // Nur die App selbst und die Schrift cachen – nie Anfragen an OpenSubtitles o. Ä.
+  const u = new URL(r.url);
+  if (u.origin !== self.location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) return;
 
   // Die App-Seite: erst aus dem Netz (damit Updates sofort da sind), offline aus dem Cache.
   if (r.mode === 'navigate') {

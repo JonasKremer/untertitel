@@ -57,7 +57,7 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:6px;paddi
 #stage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:34vh 10px 55vh;overscroll-behavior:contain}
 /* Verlauf: Hintergrundfarbe mit Alpha 0 statt „transparent“ – Safari blendet sonst über Schwarz und es entsteht ein grauer Schleier */
 .fade{position:absolute;left:0;right:0;height:28px;pointer-events:none;z-index:1}.fade.t{top:0;background:linear-gradient(var(--bg),var(--bg0,rgba(17,47,44,0)))}.fade.b{bottom:0;background:linear-gradient(var(--bg0,rgba(17,47,44,0)),var(--bg))}
-#list{max-width:680px;margin:0 auto;--fs:22px}
+#list{max-width:680px;margin:0 auto;--fs:22px;will-change:transform}
 #list p{margin:0 0 4px;padding:12px 14px 12px 8px;border-radius:14px;display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:baseline;font-size:var(--fs);line-height:1.42;white-space:pre-line;text-wrap:pretty;cursor:pointer;color:var(--fut);transition:color .3s;contain:layout paint}
 #list p.past{color:var(--past)}
 #list p.now{color:var(--ink);background:var(--sf);box-shadow:inset 3px 0 0 var(--acc)}
@@ -70,7 +70,8 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:6px;paddi
 #back{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--on);font-weight:700;font-size:15px;min-height:42px;padding:0 18px;border-radius:21px;box-shadow:0 8px 24px #0009}
 </style>
 <style>
-#empty{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 28px;text-align:center}
+/* Startbildschirm liegt über den Verläufen (die sind nur für die Liste) und bleibt auf kleinen iPhones scrollbar */
+#empty{position:absolute;inset:0;z-index:2;background:var(--bg);overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center;align-items:center;padding:24px 28px;text-align:center}
 #empty h2{font-size:30px;line-height:1.1;margin:22px 0 10px}
 #empty>p{color:var(--dim);margin:0 0 24px;max-width:320px}
 .art{width:min(240px,60vw)}
@@ -148,7 +149,26 @@ footer{position:relative;z-index:3;flex:none;padding:6px 16px calc(14px + env(sa
 .grab{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:4px auto 12px}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .top h2{font-size:21px;margin:0;flex:1}
-#libl{overflow-y:auto;display:grid;gap:8px;margin-bottom:14px}
+#libl{display:grid;gap:8px;margin-bottom:14px}
+/* Online-Suche (OpenSubtitles) */
+.os{background:var(--sf2);border-radius:16px;padding:12px;margin-bottom:18px;display:grid;gap:8px}
+.os h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}
+.os h3 span{flex:1}
+.os input,.os select{background:var(--bg);border:0;border-radius:11px;min-height:44px;padding:0 12px;font:inherit;font-size:16px;color:var(--ink);width:100%;-webkit-appearance:none;appearance:none}
+.os input::placeholder{color:var(--dim)}
+.os select{background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.osrow{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px}
+.os .go2{min-height:46px;border-radius:12px;background:var(--acc);color:var(--on);font-weight:700}
+.os .go2:disabled{opacity:.6}
+.os .lnk{color:var(--acc);font-size:14px;font-weight:700;padding:6px 0}
+.os .msg{font-size:13px;color:var(--dim);margin:0}
+.os .msg a{color:var(--acc)}
+#osr{display:grid;gap:6px}
+#osr button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--bg);border-radius:12px;padding:10px 12px;min-height:56px}
+#osr b{font-size:15px;overflow-wrap:anywhere}
+#osr small{font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+#osr .busy{opacity:.55}
+.sec{font-size:14px;color:var(--dim);margin:0 0 8px}
 #libl .it{display:flex;align-items:center;background:var(--sf2);border-radius:14px}
 #libl .on{box-shadow:inset 3px 0 0 var(--acc)}
 #libl .pick{flex:1;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:62px;justify-content:center}
@@ -176,8 +196,32 @@ footer{position:relative;z-index:3;flex:none;padding:6px 16px calc(14px + env(sa
 <div id="lib" class="sheet" hidden><div class="box" role="dialog" aria-label="Gespeicherte Untertitel">
   <div class="grab"></div>
   <div class="top"><h2>Deine Untertitel</h2><button class="ic x" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <section class="os" aria-label="Untertitel online suchen">
+    <h3><span>Online suchen</span><button class="lnk" id="oskBtn" type="button">Zugang</button></h3>
+    <div id="osForm">
+      <form id="osf" style="display:grid;gap:8px">
+        <input id="osq" placeholder="Serie oder Film" enterkeyhint="search" autocomplete="off" autocapitalize="off">
+        <div class="osrow">
+          <input id="oss" inputmode="numeric" placeholder="Staffel" autocomplete="off">
+          <input id="ose" inputmode="numeric" placeholder="Folge" autocomplete="off">
+          <select id="osl" aria-label="Sprache"></select>
+        </div>
+        <button class="go2" id="osgo">Suchen</button>
+      </form>
+    </div>
+    <div id="osKey" hidden style="display:grid;gap:8px">
+      <p class="msg">Einmalig einrichten: kostenloses Konto bei <a href="https://www.opensubtitles.com" target="_blank" rel="noopener">opensubtitles.com</a>, dann im Profil unter „API consumers“ einen Zugang anlegen und den Schlüssel hier eintragen. Mit Benutzername und Passwort sind 20 statt 5 Downloads pro Tag möglich. Alles bleibt nur auf diesem iPhone gespeichert.</p>
+      <input id="oskey" placeholder="API-Schlüssel" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="osuser" placeholder="Benutzername (optional)" autocomplete="username" autocapitalize="off">
+      <input id="ospass" type="password" placeholder="Passwort (optional)" autocomplete="current-password">
+      <button class="go2" id="oskSave" type="button">Speichern</button>
+    </div>
+    <p class="msg" id="osmsg"></p>
+    <div id="osr"></div>
+  </section>
+  <p class="sec">Gespeichert</p>
   <div id="libl"></div>
-  <label class="cta">Neue .srt-Datei laden<input id="file" type="file"></label>
+  <label class="cta">.srt-Datei vom iPhone laden<input id="file" type="file"></label>
 </div></div>
 
 <div id="opts" class="sheet" hidden><div class="box" role="dialog" aria-label="Darstellung">
@@ -236,22 +280,41 @@ function scrollTo(el,smooth){
   if(!el||Date.now()<userUntil)return;
   const rel=el.offsetTop-stage.scrollTop,h=stage.clientHeight;
   if(smooth&&rel>h*0.15&&rel+el.offsetHeight<h*0.7)return;
-  stage.scrollTop=Math.round(el.offsetTop-h*0.3);
+  clearSub();stage.scrollTop=Math.round(el.offsetTop-h*0.3);
 }
-let gy=null;
+/* Sanftes Mitlaufen: Feder (kritisch gedämpft) statt fester Schritte, mit jedem Bildschirm-Frame
+   und mit Bruchteilen von Pixeln (Rest per GPU-Verschiebung) – dadurch kein Ruckeln. */
+let gy=null,gv=0,gLast=0,gRAF=0,gsub=0;
+function clearSub(){if(gsub){gsub=0;list.style.transform=''}}
+function setY(y){
+  const max=stage.scrollHeight-stage.clientHeight;
+  y=Math.max(0,Math.min(max,y));
+  const iy=Math.floor(y);
+  if(Math.abs(stage.scrollTop-iy)>=0.5)stage.scrollTop=iy;
+  let f=y-stage.scrollTop;if(f<0||f>=1.5)f=0; // Rest unter einem Pixel per GPU-Verschiebung
+  if(Math.abs(f-gsub)>0.02){gsub=f;list.style.transform=f?`translate3d(0,${(-f).toFixed(2)}px,0)`:''}
+}
+function glideTarget(){
+  const x=now(),h=stage.clientHeight,i=idxAt(x);
+  const mid=el=>el.offsetTop+el.offsetHeight/2;
+  let A,B,t0,t1;
+  if(i<0){A=B=mid(els[0]);t0=0;t1=1}
+  else{A=mid(els[i]);const n=els[i+1];B=n?mid(n):A;t0=subs[i].s;t1=n?subs[i+1].s:t0+1}
+  const k=Math.max(0,Math.min(1,(x-t0)/Math.max(0.1,t1-t0)));
+  return A+(B-A)*k-h*0.36;
+}
 function glide(snap){
   if(!els.length)return;
-  if(Date.now()<userUntil){gy=null;return}
-  const x=now(),h=stage.clientHeight,i=idxAt(x);
-  let A,B,t0,t1;
-  if(i<0){A=B=els[0].offsetTop;t0=0;t1=1}
-  else{A=els[i].offsetTop;const n=els[i+1];B=n?n.offsetTop:A;t0=subs[i].s;t1=n?subs[i+1].s:t0+1}
-  const k=Math.max(0,Math.min(1,(x-t0)/Math.max(0.1,t1-t0)));
-  const target=A+(B-A)*k-h*0.3;
-  if(gy===null)gy=snap?target:stage.scrollTop;
-  if(snap)gy=target;else gy+=(target-gy)*0.05;
-  if(Math.abs(stage.scrollTop-gy)>=0.5)stage.scrollTop=gy;
+  if(Date.now()<userUntil){gy=null;gv=0;clearSub();return}
+  const target=glideTarget(),t=performance.now();
+  if(snap){gy=target;gv=0;gLast=t;setY(gy);return}
+  if(gy===null){gy=stage.scrollTop+gsub;gv=0;gLast=t}
+  const dt=Math.min(0.1,(t-gLast)/1000);gLast=t;
+  const w=3.2,acc=w*w*(target-gy)-2*w*gv;
+  gv+=acc*dt;gy+=gv*dt;
+  setY(gy);
 }
+function glideLoop(){gRAF=0;if(!playing||mode!=='smooth'||document.hidden)return;glide();gRAF=requestAnimationFrame(glideLoop)}
 
 let lastSec=-1,lastI=-1;
 function render(force){
@@ -275,15 +338,15 @@ function render(force){
   if(mode==='smooth')glide(force);else scrollTo(els[Math.max(i,0)],!force);
 }
 
-let tickT=0,glideT=0;
+let tickT=0;
 function nextEvent(x){const i=idxAt(x);let t=Math.floor(x)+1;
   if(i>=0&&subs[i].e>x)t=Math.min(t,subs[i].e+0.01);
   const n=subs[i+1];if(n)t=Math.min(t,n.s+0.01);return t}
 function tick(){clearTimeout(tickT);if(!playing)return;
   render();const x=now();if(x>=dur()){toggle();return}
   tickT=setTimeout(tick,Math.max(15,(nextEvent(x)-x)*1000))}
-function startGlide(){clearInterval(glideT);if(playing&&mode==='smooth')glideT=setInterval(()=>{if(!document.hidden)glide()},33)}
-function schedule(){tick();startGlide();if(!playing){clearTimeout(tickT);clearInterval(glideT)}}
+function startGlide(){if(gRAF){cancelAnimationFrame(gRAF);gRAF=0}gLast=performance.now();if(playing&&mode==='smooth')gRAF=requestAnimationFrame(glideLoop)}
+function schedule(){tick();startGlide();if(!playing){clearTimeout(tickT);if(gRAF){cancelAnimationFrame(gRAF);gRAF=0}}}
 
 /* iOS: Die Wake-Lock-Funktion fehlt bei Home-Bildschirm-Apps bis iOS 18.4.
    Ersatz: ein winziges, stummes Video in Dauerschleife hält den Bildschirm an. */
@@ -428,7 +491,7 @@ function setFs(v){fs=Math.max(16,Math.min(36,v));list.style.setProperty('--fs',f
 $('sm').addEventListener('click',()=>setFs(fs-2));
 $('lg').addEventListener('click',()=>setFs(fs+2));
 
-const userScroll=()=>{if(!subs.length)return;userUntil=Date.now()+5000;$('back').hidden=false};
+const userScroll=()=>{if(!subs.length)return;userUntil=Date.now()+5000;gy=null;gv=0;clearSub();$('back').hidden=false};
 ['touchstart','wheel'].forEach(ev=>stage.addEventListener(ev,userScroll,{passive:true}));
 setInterval(()=>{if(userUntil&&Date.now()>userUntil){userUntil=0;$('back').hidden=true;lastKey='';render(false)}},500);
 $('back').addEventListener('click',()=>{userUntil=0;$('back').hidden=true;lastKey='';render(false)});
@@ -447,6 +510,95 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else
 window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
 // iOS zeigt :active-Effekte nur, wenn irgendwo ein Touch-Listener hängt
 document.addEventListener('touchstart',()=>{},{passive:true});
+
+
+/* ---------- Online-Suche über OpenSubtitles.com ---------- */
+const OSAPI='https://api.opensubtitles.com/api/v1';
+const OSLANG=[['de','Deutsch'],['en','Englisch'],['es','Spanisch'],['fr','Französisch'],['it','Italienisch'],['nl','Niederländisch'],['pl','Polnisch'],['pt-br','Portugiesisch (BR)'],['pt-pt','Portugiesisch'],['tr','Türkisch'],['sv','Schwedisch'],['da','Dänisch'],['no','Norwegisch'],['fi','Finnisch'],['ja','Japanisch'],['ko','Koreanisch'],['zh-cn','Chinesisch']];
+let os={};try{os=JSON.parse(localStorage.getItem('oscfg')||'{}')}catch(e){}
+const osSave=()=>{try{localStorage.setItem('oscfg',JSON.stringify(os))}catch(e){}};
+const osMsg=(t,html)=>{const m=$('osmsg');if(html)m.innerHTML=t;else m.textContent=t||''};
+$('osl').innerHTML=OSLANG.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+$('osl').value=os.lang||'de';
+$('osl').addEventListener('change',()=>{os.lang=$('osl').value;osSave()});
+function osView(edit){
+  const need=edit||!os.key;
+  $('osKey').hidden=!need;$('osForm').hidden=need;
+  $('oskBtn').textContent=need&&os.key?'Abbrechen':'Zugang';$('oskBtn').hidden=!os.key;
+  if(need){$('oskey').value=os.key||'';$('osuser').value=os.user||'';$('ospass').value=os.pass||''}
+  osMsg('');
+}
+$('oskBtn').addEventListener('click',()=>osView($('osKey').hidden));
+$('oskSave').addEventListener('click',async()=>{
+  os.key=$('oskey').value.trim();os.user=$('osuser').value.trim();os.pass=$('ospass').value;os.token='';os.base='';osSave();
+  if(!os.key){osMsg('Bitte den API-Schlüssel eintragen.');return}
+  osView(false);
+  if(os.user&&os.pass){osMsg('Melde an …');try{await osLogin();osMsg(`Angemeldet · ${os.allowed||20} Downloads pro Tag`)}catch(e){osMsg(e.message)}}
+  else osMsg('Gespeichert – du kannst jetzt suchen.');
+});
+function osHead(json,auth=true){
+  const h={'Accept':'application/json','Api-Key':os.key,'X-User-Agent':'Untertitel-Player v1.0'};
+  if(json)h['Content-Type']='application/json';
+  if(auth&&os.token)h.Authorization='Bearer '+os.token;
+  return h;
+}
+const osBase=()=>os.base?`https://${os.base}/api/v1`:OSAPI;
+async function osLogin(){
+  const r=await fetch(OSAPI+'/login',{method:'POST',headers:osHead(true,false),body:JSON.stringify({username:os.user,password:os.pass})});
+  if(!r.ok){os.token='';osSave();throw new Error(r.status===401?'Benutzername oder Passwort stimmt nicht.':'Anmeldung fehlgeschlagen ('+r.status+').')}
+  const j=await r.json();os.token=j.token;os.base=j.base_url||'';os.tokenAt=Date.now();os.allowed=j.user&&j.user.allowed_downloads;osSave();
+}
+async function osAuth(){if(os.user&&os.pass&&(!os.token||Date.now()-(os.tokenAt||0)>20*3600e3))await osLogin()}
+const osErr=st=>st===401||st===403?'Der API-Schlüssel wird nicht akzeptiert. Tippe auf „Zugang“ und prüfe ihn.':st===429?'Zu viele Anfragen – kurz warten und nochmal versuchen.':'OpenSubtitles antwortet nicht richtig ('+st+').';
+let osHits=[];
+$('osf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('osq').value.trim().toLowerCase();if(!q){$('osq').focus();return}
+  const se=parseInt($('oss').value,10),ep=parseInt($('ose').value,10);
+  const p={languages:$('osl').value,query:q};
+  if(se>0)p.season_number=se;if(ep>0)p.episode_number=ep;if(se>0||ep>0)p.type='episode';
+  const qs=Object.keys(p).sort().map(k=>k+'='+encodeURIComponent(p[k])).join('&'); // sortiert & klein: so will es die API
+  document.activeElement.blur();$('osgo').disabled=true;$('osr').innerHTML='';osMsg('Suche …');
+  try{
+    await osAuth();
+    const r=await fetch(osBase()+'/subtitles?'+qs,{headers:osHead()});
+    if(!r.ok){osMsg(osErr(r.status));return}
+    const j=await r.json();
+    osHits=(j.data||[]).filter(d=>d.attributes&&d.attributes.files&&d.attributes.files.length).slice(0,40);
+    if(!osHits.length){osMsg('Nichts gefunden. Tipp: nur den Seriennamen eingeben, ohne Zusätze.');return}
+    osMsg(`${j.total_count||osHits.length} Treffer bei OpenSubtitles.com – antippen zum Laden`);
+    $('osr').innerHTML=osHits.map((d,i)=>{const a=d.attributes,f=a.feature_details||{};
+      const ttl=osTitle(a);
+      const tags=[a.download_count!=null?a.download_count.toLocaleString('de-DE')+' Downloads':'',a.hearing_impaired?'für Hörgeschädigte':'',a.from_trusted?'geprüft':'',a.ai_translated||a.machine_translated?'maschinell übersetzt':''].filter(Boolean).join(' · ');
+      return `<button data-i="${i}"><b>${esc(ttl)}</b><small>${esc(a.release||a.files[0].file_name||'')}</small><small>${esc(tags)}</small></button>`}).join('');
+  }catch(err){osMsg('Keine Verbindung zu OpenSubtitles. Bist du online?')}
+  finally{$('osgo').disabled=false}
+});
+function osTitle(a){const f=a.feature_details||{};const pad=n=>String(n).padStart(2,'0');
+  if(f.feature_type==='Episode'||f.season_number)return `${f.parent_title||f.title||''} S${pad(f.season_number||0)}E${pad(f.episode_number||0)}`.trim();
+  return `${f.title||f.movie_name||'Untertitel'}${f.year?' ('+f.year+')':''}`}
+$('osr').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.classList.contains('busy'))return;
+  const d=osHits[+b.dataset.i];if(!d)return;const a=d.attributes;
+  b.classList.add('busy');osMsg('Lade …');
+  try{
+    await osAuth();
+    const body=JSON.stringify({file_id:a.files[0].file_id});
+    let r=await fetch(osBase()+'/download',{method:'POST',headers:osHead(true),body});
+    if(r.status===401&&os.user&&os.pass){os.token='';await osLogin();r=await fetch(osBase()+'/download',{method:'POST',headers:osHead(true),body})}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.link){osMsg(r.status===406||r.status===429||/quota|limit/i.test(j.message||'')
+      ?`Tageslimit erreicht.${os.user?'':' Mit Benutzername und Passwort (unter „Zugang“) sind 20 pro Tag möglich.'}${j.reset_time?' Neue Downloads in '+j.reset_time+'.':''}`
+      :osErr(r.status));return}
+    const name=osTitle(a)+'.srt';
+    let txt=null;
+    try{const f=await fetch(j.link);if(f.ok)txt=await f.text()}catch(err){}
+    if(!txt){osMsg(`Direkt laden ging nicht. <a href="${esc(j.link)}" target="_blank" rel="noopener">Datei öffnen</a>, in „Dateien“ sichern und dann unten über „.srt-Datei vom iPhone laden“ öffnen.`,true);return}
+    if(loadText(name,txt)){closeSheets();toast(j.remaining!=null?`Geladen · noch ${j.remaining} Downloads heute`:'Geladen')}
+  }catch(err){osMsg('Keine Verbindung zu OpenSubtitles. Bist du online?')}
+  finally{b.classList.remove('busy')}
+});
+osView(false);
 
 const THEMES=[
  {id:'166',n:'Schiefergrün',c:['#112f2c','#fbe6a0','#f48067']},
