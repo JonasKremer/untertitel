@@ -19,7 +19,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;overscroll-behavior:none}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-button,label,.sk,#list p,header,footer .ctl{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#list p{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,label,.sk,header,footer .ctl{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--sb,transparent);z-index:30;pointer-events:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Atkinson Hyperlegible",-apple-system,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
@@ -58,13 +59,13 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:2px;paddi
 
 <style>
 .wrap{flex:1 1 0;position:relative;min-height:0;overflow:hidden}
-#stage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:34vh 0 55vh;overscroll-behavior:contain}
+#stage{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:24vh 0 70vh;overscroll-behavior:contain}
 .fade{position:absolute;left:0;right:0;height:28px;pointer-events:none;z-index:1}.fade.t{top:0;background:linear-gradient(var(--bg),var(--bg0,rgba(17,47,44,0)))}.fade.b{bottom:0;background:linear-gradient(var(--bg0,rgba(17,47,44,0)),var(--bg))}
-#list{max-width:680px;margin:0 auto;--fs:22px;will-change:transform}
-#list p{margin:0;padding:9px 20px 9px 0;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:baseline;font-size:var(--fs);line-height:1.3;white-space:pre-line;text-wrap:pretty;cursor:pointer;color:var(--fut);transition:color .25s ease-out,transform .35s ease-out;transform-origin:52px 50%;contain:layout paint}
+#list{max-width:680px;margin:0 auto;padding:0 8px;--fs:22px;will-change:transform}
+#list p{margin:0;padding:9px 14px 9px 0;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:baseline;font-size:var(--fs);line-height:1.3;white-space:pre-line;text-wrap:pretty;cursor:pointer;color:var(--fut);transition:color .25s ease-out,background-color .25s ease-out;border-radius:12px;contain:layout paint}
 #list p.past{color:var(--fut)}
-#list p.now{color:var(--ink);transform:scale(1.04)}
-#list p.gap{color:var(--past)}
+#list p.now{color:var(--ink);background:var(--hl)}
+#list p.gap{color:var(--past);background:transparent;box-shadow:inset 0 0 0 1.5px var(--hl)}
 #list p:active{opacity:.5}
 #list .ts{font-size:12px;line-height:1;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;opacity:.8}
 #list p.now .ts{color:var(--acc);opacity:1}
@@ -165,7 +166,8 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 .sbox input{flex:1;background:none;border:0;font-size:17px;outline:none;-webkit-appearance:none;appearance:none;min-height:38px}
 .sbox input::placeholder{color:var(--dim)}
 .sbox input::-webkit-search-cancel-button{-webkit-appearance:none}
-#osl{background:none;border:0;color:var(--acc);font-size:17px;-webkit-appearance:none;appearance:none;padding:0;max-width:130px;text-align:right}
+#osl{flex:none;background:none;border:0;color:var(--dim);font-size:16px;-webkit-appearance:none;appearance:none;padding:0;max-width:150px;text-align:right;text-align-last:right;direction:rtl}
+#osl option{direction:ltr}
 .seas{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .seas::-webkit-scrollbar{display:none}
 .seas button{flex:none;min-height:34px;padding:0 14px;border-radius:17px;background:var(--sf);color:var(--ink);font-size:15px}
@@ -194,7 +196,6 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
     <div class="search">
       <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
         <input id="osq" type="search" placeholder="Serie oder Film" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-      <select id="osl" aria-label="Sprache"></select>
     </div>
     <div class="grp" id="ossug" hidden style="margin-top:10px"></div>
   </form>
@@ -205,6 +206,7 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
     <div class="grp" id="oseps" style="margin-top:10px"></div>
   </div>
 
+  <div class="grp" style="margin-top:14px"><label class="row"><span class="tt"><b>Sprache der Untertitel</b></span><select id="osl" aria-label="Sprache der Untertitel"></select><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dim);flex:none"><path d="m2 2 5 5-5 5"/></svg></label></div>
   <p class="hint" id="osmsg"></p>
   <div class="grp" id="osr" style="margin-top:8px"></div>
 
@@ -276,11 +278,13 @@ function build(){
 
 let mode='smooth';try{mode=localStorage.getItem('submode2')||'smooth'}catch(e){}
 
+// Position einer Zeile im Scrollbereich, egal ob offsetParent #list oder #stage ist
+const topOf=el=>el.offsetTop+(el.offsetParent===stage?0:list.offsetTop);
 function scrollTo(el,smooth){
   if(!el||Date.now()<userUntil)return;
-  const rel=el.offsetTop-stage.scrollTop,h=stage.clientHeight;
-  if(smooth&&rel>h*0.15&&rel+el.offsetHeight<h*0.7)return;
-  clearSub();stage.scrollTop=Math.round(el.offsetTop-h*0.3);
+  const rel=topOf(el)-stage.scrollTop,h=stage.clientHeight;
+  if(smooth&&rel>h*0.1&&rel+el.offsetHeight<h*0.6)return;
+  clearSub();stage.scrollTop=Math.round(topOf(el)-h*0.18);
 }
 /* Sanftes Mitlaufen: Feder (kritisch gedämpft) statt fester Schritte, mit jedem Bildschirm-Frame
    und mit Bruchteilen von Pixeln (Rest per GPU-Verschiebung) – dadurch kein Ruckeln. */
@@ -296,12 +300,12 @@ function setY(y){
 }
 function glideTarget(){
   const x=now(),h=stage.clientHeight,i=idxAt(x);
-  const mid=el=>el.offsetTop+el.offsetHeight/2;
+  const mid=el=>topOf(el)+el.offsetHeight/2;
   let A,B,t0,t1;
   if(i<0){A=B=mid(els[0]);t0=0;t1=1}
   else{A=mid(els[i]);const n=els[i+1];B=n?mid(n):A;t0=subs[i].s;t1=n?subs[i+1].s:t0+1}
   const k=Math.max(0,Math.min(1,(x-t0)/Math.max(0.1,t1-t0)));
-  return A+(B-A)*k-h*0.36;
+  return A+(B-A)*k-h*0.25;
 }
 function glide(snap){
   if(!els.length)return;
@@ -687,7 +691,7 @@ function setTheme(id){
   const lay=dark?{sheet:mixc(ink,bg,.11),sf:mixc(ink,bg,.17),sf2:mixc(ink,bg,.23),sf3:mixc(ink,bg,.31),line:mixc(ink,bg,.26)}
                 :{sheet:mixc(ink,bg,.05),sf:bg,sf2:mixc(ink,bg,.08),sf3:mixc(ink,bg,.16),line:mixc(ink,bg,.16)};
   const v={bg,ink,acc,on:crc(bg,acc)>=crc(ink,acc)?bg:ink,past:atLeast(ink,bg,.72,6),fut:atLeast(ink,bg,.46,3.6),dim:atLeast(ink,bg,.5,4),
-    ...lay,scrim:bg+'cc',bg0:bg+'00',glow:acc+'55',glow2:acc+'1a'};
+    ...lay,scrim:bg+'cc',bg0:bg+'00',glow:acc+'55',glow2:acc+'1a',hl:mixc(acc,bg,.26)};
   for(const k in v)r.setProperty('--'+k,v[k]);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;
   document.documentElement.style.colorScheme=lumc(bg)>.5?'light':'dark';
