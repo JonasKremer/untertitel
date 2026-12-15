@@ -33,7 +33,7 @@ svg{display:block}
 .tx{color:var(--acc);font-size:17px;min-height:44px;padding:0 4px}
 @media (display-mode:standalone){body{padding-top:max(12px, calc(env(safe-area-inset-top) * 1.4))}}
 html.standalone body{padding-top:max(12px, calc(env(safe-area-inset-top) * 1.4))}
-@media (prefers-reduced-motion:reduce){:not(#back,#back *,.live i),::before,::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){:not(#back,#back *,.live i,#nextBtn),::before,::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -47,7 +47,14 @@ header{position:relative;z-index:3;display:flex;align-items:center;gap:2px;margi
 header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,#ffffff14,#ffffff00 50%)}
 .ttl{flex:1}
 #hthumb{width:28px;height:40px;border-radius:5px;object-fit:cover;flex:none;margin-right:10px;box-shadow:0 0 0 .5px var(--line)}
-.ttl h1{font-size:17px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl h1{font-size:17px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden}
+.ttl h1.long{cursor:pointer}
+.ttl h1 span{display:inline-block;will-change:transform}
+/* Zu langer Titel: rechts weich ausblenden statt hart abschneiden */
+.ttl h1.long{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+.ttl h1.long.moving{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 24px),transparent)}
+.ttl h1 .gap{display:inline-block;width:44px}
+.ttl .ep{color:var(--ink);font-weight:700;letter-spacing:.06em;margin-right:10px}
 .live{display:inline-flex;align-items:flex-end;gap:2.5px;height:12px;vertical-align:-1px}
 .live i{width:3px;height:100%;border-radius:1.5px;background:var(--acc);transform-origin:bottom;animation:eq 3.2s ease-in-out infinite}
 .live i:nth-child(2){animation-delay:-1.1s;animation-duration:3.8s}
@@ -58,7 +65,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 </style>
 <header>
   <img id="hthumb" alt="" hidden>
-  <div class="ttl"><h1 id="name">Untertitel</h1><p id="sub">Keine Datei geladen</p></div>
+  <div class="ttl"><h1 id="name"><span id="nameIn">Untertitel</span></h1><p id="sub">Keine Datei geladen</p></div>
   <button id="set" class="ic" aria-label="Darstellung"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 9 5l5 14M5.8 14h6.4M15 19l3.2-8 3.2 8M16 16.6h4.4"/></svg></button>
   <button id="files" class="ic" aria-label="Untertitel"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
 </header>
@@ -77,6 +84,15 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 #list p:active{opacity:.5}
 #list .ts{font-size:14px;line-height:calc(var(--fs) * 1.42);position:relative;top:calc((var(--fs) - 14px) * -0.36);color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;opacity:.65}
 #list p.now .ts{color:var(--acc);opacity:1}
+/* Zweite Sprache: klein unter der Zeile */
+#list .tr{grid-column:2;display:block;font-size:calc(var(--fs) * .72);line-height:1.35;margin-top:3px;color:var(--dim);white-space:pre-line}
+#list p.now .tr{color:var(--past)}
+/* Nächste Folge: Glas-Pille links über der Steuerleiste */
+#nextBtn{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:calc(var(--fh,190px) + 14px);z-index:4;min-height:48px;padding:0 18px 0 16px;border-radius:24px;display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:700;font-size:15px;
+  background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 .5px #ffffff1f,0 6px 18px #00000059;animation:backIn .45s cubic-bezier(.34,1.56,.64,1)}
+#nextBtn svg{color:var(--acc)}
+#nextBtn:active{transform:scale(.95)}
+#nextBtn.busy,#nextRow .busy{opacity:.5;pointer-events:none}
 #toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:9px 14px;border-radius:12px;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:4}
 /* Pfeil zur aktuellen Stelle: rund, gläsern, rechts über der Steuerleiste */
 #back{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(var(--fh,190px) + 14px);z-index:4;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--acc);
@@ -110,6 +126,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
     <label class="btn2">Datei vom iPhone laden<input id="file0" type="file" style="position:absolute;opacity:0;width:1px;height:1px"></label>
   </div>
   <button id="back" hidden aria-label="Zur aktuellen Stelle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
+  <button id="nextBtn" hidden><span id="nextT"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
   <div id="toast" hidden></div>
 </div>
 
@@ -187,8 +204,8 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 .sbox input{flex:1;background:none;border:0;font-size:17px;outline:none;-webkit-appearance:none;appearance:none;min-height:38px}
 .sbox input::placeholder{color:var(--dim)}
 .sbox input::-webkit-search-cancel-button{-webkit-appearance:none}
-#osl{flex:none;background:none;border:0;color:var(--dim);font-size:16px;-webkit-appearance:none;appearance:none;padding:0;max-width:150px;text-align:right;text-align-last:right;direction:rtl}
-#osl option{direction:ltr}
+#osl,#osl2{flex:none;background:none;border:0;color:var(--dim);font-size:16px;-webkit-appearance:none;appearance:none;padding:0;max-width:150px;text-align:right;text-align-last:right;direction:rtl}
+#osl option,#osl2 option{direction:ltr}
 .seas{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .seas::-webkit-scrollbar{display:none}
 .seas button{flex:none;min-height:34px;padding:0 14px;border-radius:17px;background:var(--sf);color:var(--ink);font-size:15px}
@@ -213,6 +230,7 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
   <div class="grab"></div>
   <div class="top"><span></span><h2>Untertitel</h2><button class="cx x" type="button" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 
+  <div class="grp" id="nextRow" hidden style="margin-bottom:14px"></div>
   <form id="osf" autocomplete="off">
     <div class="search">
       <div class="sbox"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
@@ -258,6 +276,9 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
   <p class="hint" id="lkhint"></p>
   <p class="lbl">Schrift</p>
   <div class="grp"><div class="row size"><span class="pv" id="pv">Beispiel</span><button id="sm" aria-label="Schrift kleiner">A−</button><button id="lg" aria-label="Schrift größer">A+</button></div></div>
+  <p class="lbl">Zweite Sprache</p>
+  <div class="grp"><label class="row"><span class="tt"><b>Darunter klein anzeigen</b></span><select id="osl2" aria-label="Zweite Sprache"></select><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dim);flex:none"><path d="m2 2 5 5-5 5"/></svg></label></div>
+  <p class="hint" id="l2hint">Gilt für Untertitel aus der Suche. Kostet einen Download mehr.</p>
   <p class="lbl">Farben</p>
   <div class="grp"><div id="themes"></div></div>
 </div></div>
@@ -266,7 +287,7 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 {
 const $=id=>document.getElementById(id);
 const stage=$('stage'),list=$('list');
-let subs=[],els=[],playing=false,base=0,startAt=0,key='',lock=null,lastKey='',userUntil=0;
+let cur=null,lang2='',subs=[],els=[],playing=false,base=0,startAt=0,key='',lock=null,lastKey='',userUntil=0;
 
 const toSec=s=>{const m=s.trim().replace(',','.').match(/(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):0};
 const fmt=x=>{x=Math.max(0,Math.floor(x));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=String(x%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
@@ -294,7 +315,7 @@ function idxAt(x){let lo=0,hi=subs.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>
 
 function build(){
   list.innerHTML='';
-  els=subs.map((s,i)=>{const p=document.createElement('p');const ts=document.createElement('span');ts.className='ts';ts.textContent=fmt(s.s);p.append(ts,document.createTextNode(s.t));p.dataset.i=i;list.append(p);return p});
+  els=subs.map((s,i)=>{const p=document.createElement('p');const ts=document.createElement('span');ts.className='ts';ts.textContent=fmt(s.s);p.append(ts,document.createTextNode(s.t));if(s.t2){const tr=document.createElement('span');tr.className='tr';tr.lang=lang2||'';tr.textContent=s.t2;p.append(tr)}p.dataset.i=i;list.append(p);return p});
 }
 
 let mode='smooth';try{mode=localStorage.getItem('submode2')||'smooth'}catch(e){}
@@ -457,28 +478,68 @@ function toggle(){
   $('pi').innerHTML=playing?PAUSE:PLAY;$('play').setAttribute('aria-label',playing?'Pause':'Start');
   status();wake(playing);save();schedule();lockAudio();
 }
-function status(){const e=$('sub');
-  if(subs.length&&playing){e.innerHTML='<span class="live" role="img" aria-label="Läuft mit"><i></i><i></i><i></i><i></i></span>'}
-  else e.textContent=!subs.length?'Keine Datei geladen':'Pausiert'}
+function status(){const e=$('sub'),m=cur&&cur.meta,ep=m&&epCode(m)?`<span class="ep">S${m.s} E${m.e}</span>`:'';
+  if(subs.length&&playing){e.innerHTML=ep+'<span class="live" role="img" aria-label="Läuft mit"><i></i><i></i><i></i><i></i></span>'}
+  else if(!subs.length)e.textContent='Keine Datei geladen';else e.innerHTML=ep+'Pausiert'}
+/* Titel: zu lange Namen laufen selten und langsam einmal durch (kurz nach dem Laden, dann alle 90 s) */
+let marqT=0,marqA=null,titleText='';
+/* Lauftext wie bei Musik-Apps: gleichmäßig nach links, der Titel folgt mit Abstand nochmal, bis er wieder am Anfang steht */
+function setTitle(t){const h=$('name'),s_=$('nameIn');titleText=t;h.title=t;clearTimeout(marqT);if(marqA){marqA.cancel();marqA=null}
+  h.classList.remove('moving');s_.textContent=t;
+  requestAnimationFrame(()=>{const long=s_.scrollWidth-h.clientWidth>2;h.classList.toggle('long',long);
+    if(long){s_.innerHTML=`<span class="a">${esc(t)}</span><span class="gap"></span><span class="a" aria-hidden="true">${esc(t)}</span>`;marqT=setTimeout(marquee,4000)}})}
+function marquee(){const h=$('name'),s_=$('nameIn'),first=s_.querySelector('.a'),gap=s_.querySelector('.gap');if(!first)return;
+  const dist=first.offsetWidth+gap.offsetWidth,ms=dist/30*1000; // 30 px pro Sekunde
+  marqA=s_.animate([{transform:'translateX(0)'},{transform:`translateX(${-dist}px)`}],{duration:ms,easing:'linear'});
+  const on=setTimeout(()=>h.classList.add('moving'),250),off=setTimeout(()=>h.classList.remove('moving'),ms-500);
+  marqA.onfinish=()=>{marqA=null;h.classList.remove('moving')}; // danach nur noch auf Antippen
+  marqA.oncancel=()=>{clearTimeout(on);clearTimeout(off)};
+}
+addEventListener('resize',()=>{if(titleText)setTitle(titleText)});
+// Antippen startet den Durchlauf sofort (nur bei zu langen Titeln, nicht doppelt)
+$('name').addEventListener('click',()=>{if(!$('name').classList.contains('long')||marqA)return;clearTimeout(marqT);marquee()});
 
 function save(){try{if(key)localStorage.setItem('subpos:'+key,String(now()))}catch(e){}}
 setInterval(()=>playing&&save(),5000);
 
 const getLib=()=>{try{return JSON.parse(localStorage.getItem('sublib')||'[]')}catch(e){return[]}};
 function putLib(lib){for(;;){try{localStorage.setItem('sublib',JSON.stringify(lib));return}catch(e){if(lib.length<=1)return;lib.pop()}}}
-function loadText(name,text,img){
+// Zweite Sprache den Zeilen zuordnen: jede Zeile der zweiten Datei geht an die Zeile mit der größten zeitlichen Überschneidung
+function pair(main,sec){
+  const out=main.map(()=>[]);let j=0;
+  for(const x of sec){
+    while(j<main.length&&main[j].e<x.s-1)j++;
+    let best=-1,bo=0;
+    for(let k=Math.max(0,j-1);k<main.length&&main[k].s<=x.e+0.5;k++){const o=Math.min(main[k].e,x.e)-Math.max(main[k].s,x.s);if(o>bo){bo=o;best=k}}
+    if(best<0){const k=idxIn(main,x.s);if(k>=0&&x.s-main[k].e<0.8)best=k}
+    if(best>=0)out[best].push(x.t);
+  }
+  return out.map(a=>a.join('\n'));
+}
+const idxIn=(arr,x)=>{let lo=0,hi=arr.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(arr[m].s<=x){r=m;lo=m+1}else hi=m-1}return r};
+// x: {name,text,img,meta,text2,lang2}; meta = Serie/Folge aus der Suche
+function loadText(name,text,img,extra){
   const parsed=parse(text);
   if(!parsed.length){alertBox('In dieser Datei wurden keine Untertitel gefunden. Ist es wirklich eine .srt-Datei?');return false}
   if(playing)toggle();
-  subs=parsed;key=name;$('name').textContent=short(name);
+  const old=getLib().find(x=>x.name===name)||{};
+  const e={name,text,img:img||old.img||'',meta:old.meta,text2:old.text2,lang2:old.lang2,...(extra||{})};
+  if(e.text2){const t2=pair(parsed,parse(e.text2));parsed.forEach((x,i)=>{if(t2[i])x.t2=t2[i]})}
+  lang2=e.text2?e.lang2:'';
+  subs=parsed;key=name;cur=e;setTitle(e.meta&&e.meta.title?e.meta.title:short(name));
   $('empty').hidden=true;build();
   $('seek').max=dur();$('dur').textContent=fmt(dur());
-  let p=0;try{p=+localStorage.getItem('subpos:'+key)||0}catch(e){}
-  setTime(p>5?p:0);status();
-  const old=getLib().find(x=>x.name===name);img=img||(old&&old.img)||'';setArt(img);
-  const lib=getLib().filter(x=>x.name!==name);lib.unshift(img?{name,text,img}:{name,text});putLib(lib.slice(0,15));
+  let p=0;try{p=+localStorage.getItem('subpos:'+key)||0}catch(err){}
+  setTime(p>5?p:0);status();setArt(e.img);
+  const lib=getLib().filter(x=>x.name!==name);const keep={name,text};
+  for(const k of ['img','meta','text2','lang2'])if(e[k])keep[k]=e[k];
+  lib.unshift(keep);putLib(lib.slice(0,15));
+  nextUI();
   return true;
 }
+const pad2=n=>String(n).padStart(2,'0');
+const epCode=m=>m.s!=null&&m.e!=null?`S${pad2(m.s)}E${pad2(m.e)}`:'';
+const epTitle=m=>(m.title+' '+epCode(m)).trim();
 function setArt(img){
   const t=$('hthumb');
   if(img){t.src=img;t.hidden=false;t.onerror=()=>{t.hidden=true}}
@@ -501,12 +562,16 @@ $('file0').addEventListener('change',readFile);
 
 const CHK='<svg class="chk" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 function libHTML(){
-  const lib=getLib();
-  if(!lib.length)return '<div class="row"><small>Noch nichts geladen.</small></div>';
-  return lib.map((x,i)=>{let pos=0;try{pos=+localStorage.getItem('subpos:'+x.name)||0}catch(e){}
-    return `<div class="row">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:''}<button class="tt pick" data-i="${i}" style="text-align:left"><b>${esc(short(x.name))}</b><small>${pos>5?'Weiter bei '+fmt(pos):'Noch nicht angefangen'}</small></button>${x.name===key?CHK:''}<button class="del" data-i="${i}" aria-label="Löschen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`}).join('');
+  const lib=getLib(),seen=new Set();
+  const rows=lib.map((x,i)=>[x,i]).filter(([x])=>{if(!x.meta||!x.meta.fid)return true;if(seen.has(x.meta.fid))return false;seen.add(x.meta.fid);return true});
+  if(!rows.length)return '<div class="row"><small>Noch nichts geladen.</small></div>';
+  return rows.map(([x,i])=>{let pos=0;try{pos=+localStorage.getItem('subpos:'+x.name)||0}catch(e){}
+    const m=x.meta,title=m&&m.title?m.title:short(x.name),code=m?epCode(m):'';
+    const where=pos>5?'weiter bei '+fmt(pos):'noch nicht angefangen';
+    const sub=code?`Staffel ${m.s}, Folge ${m.e}, ${where}`:where[0].toUpperCase()+where.slice(1);
+    return `<div class="row">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:''}<button class="tt pick" data-i="${i}" style="text-align:left"><b>${esc(title)}</b><small>${esc(sub)}</small></button>${x.name===key?CHK:''}<button class="del" data-i="${i}" aria-label="Löschen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`}).join('');
 }
-function openSheet(id){if(id==='lib')$('libl').innerHTML=libHTML();$(id).hidden=false}
+function openSheet(id){if(id==='lib'){$('libl').innerHTML=libHTML();nextUI()}$(id).hidden=false}
 function closeSheets(){$('lib').hidden=true;$('opts').hidden=true}
 $('files').addEventListener('click',()=>openSheet('lib'));
 $('set').addEventListener('click',()=>openSheet('opts'));
@@ -514,8 +579,10 @@ $('emptySearch').addEventListener('click',()=>{openSheet('lib');if(!$('osf').hid
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('.x'))closeSheets()}));
 $('libl').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const lib=getLib(),x=lib[+b.dataset.i];if(!x)return;
-  if(b.classList.contains('del')){lib.splice(+b.dataset.i,1);putLib(lib);try{localStorage.removeItem('subpos:'+x.name)}catch(e){}$('libl').innerHTML=libHTML()}
-  else{loadText(x.name,x.text,x.img);closeSheets()}
+  if(b.classList.contains('del')){ // bei Serien alle gespeicherten Folgen dieser Serie entfernen
+    const fid=x.meta&&x.meta.fid,gone=lib.filter((y,j)=>j===+b.dataset.i||(fid&&y.meta&&y.meta.fid===fid));
+    gone.forEach(y=>{try{localStorage.removeItem('subpos:'+y.name)}catch(e){}});putLib(lib.filter(y=>!gone.includes(y)));$('libl').innerHTML=libHTML()}
+  else{loadText(x.name,x.text,x.img,x);closeSheets()}
 });
 
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1600)}
@@ -696,30 +763,111 @@ async function osFind(p){
 function osTitle(a){const f=a.feature_details||{};const pad=n=>String(n).padStart(2,'0');
   if(f.feature_type==='Episode'||f.season_number)return `${f.parent_title||f.title||''} S${pad(f.season_number||0)}E${pad(f.episode_number||0)}`.trim();
   return `${f.title||f.movie_name||'Untertitel'}${f.year?' ('+f.year+')':''}`}
+// Eine Datei bei OpenSubtitles herunterladen; wirft Fehler mit lesbarer Meldung
+async function osDownload(fileId){
+  const body=JSON.stringify({file_id:fileId});
+  const dl=auth=>fetch((auth?osBase():OSAPI)+'/download',{method:'POST',headers:osHead(true,auth),body});
+  let r;
+  try{await osAuth();r=await dl(!!os.token)}catch(err){r=null}
+  if(os.token&&(!r||r.status===401||r.status===403)){ // Anmeldung klemmt: neu anmelden …
+    try{os.token='';await osLogin();r=await dl(true)}catch(err){r=null}
+  }
+  if(!r||r.status===401||r.status===403)r=await dl(false); // … und notfalls ohne Anmeldung laden
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.link)throw new Error(r.status===406||r.status===429||/quota|limit/i.test(j.message||'')
+    ?`Tageslimit erreicht.${os.user?'':' Mit Anmeldung bei OpenSubtitles sind 20 pro Tag möglich.'}${j.reset_time?' Neue Downloads in '+j.reset_time+'.':''}`
+    :osErr(r.status,j));
+  let txt=null;
+  try{const f=await fetch(j.link);if(f.ok)txt=await f.text()}catch(err){}
+  if(!txt){const e=new Error(`Direkt laden ging nicht. <a href="${esc(j.link)}" target="_blank" rel="noopener">Datei öffnen</a>, in „Dateien“ sichern und dann unten über „Datei vom iPhone laden“ öffnen.`);e.html=true;throw e}
+  return {txt,remaining:j.remaining};
+}
+// Untertitel suchen (Rohdaten) und den besten Treffer wählen
+async function osQuery(p){
+  const qs=Object.keys(p).sort().map(k=>k+'='+encodeURIComponent(p[k])).join('&');
+  const r=await fetch(OSAPI+'/subtitles?'+qs,{headers:osHead(false,false)});
+  if(!r.ok)throw new Error(osErr(r.status,await r.json().catch(()=>null)));
+  const j=await r.json();return (j.data||[]).filter(d=>d.attributes&&d.attributes.files&&d.attributes.files.length);
+}
+const osBest=hits=>hits.slice().sort((x,y)=>{const a=x.attributes,b=y.attributes,bad=v=>v.ai_translated||v.machine_translated?1:0;
+  return bad(a)-bad(b)||(b.from_trusted?1:0)-(a.from_trusted?1:0)||(b.download_count||0)-(a.download_count||0)})[0];
+// Serien-Infos zu einem Treffer, damit „Nächste Folge“ und die Bibliothek wissen, wo man ist
+function osMeta(a){
+  const f=a.feature_details||{},show=osSel&&osSel.a;
+  const m={fid:f.parent_feature_id||(show&&show.feature_id)||f.feature_id,title:tc(f.parent_title||(show&&show.title)||f.title||f.movie_name||''),lang:a.language||$('osl').value};
+  if(f.season_number!=null&&(f.episode_number!=null)){m.s=+f.season_number;m.e=+f.episode_number}
+  else if(osSeason&&osLast&&osLast.episode_number){m.s=osSeason.season_number;m.e=osLast.episode_number}
+  const seas=show&&osSel.seas;if(seas&&seas.length)m.eps=seas.map(z=>[z.season_number,z.episodes.map(e=>e.episode_number).sort((p,q)=>p-q)]);
+  return m;
+}
+// Zweite Sprache zur selben Folge holen (falls eingestellt)
+async function osSecond(m,q){
+  const l2=os.lang2;if(!l2||l2===m.lang)return null;
+  try{const hits=await osQuery({...q,languages:l2});const best=osBest(hits);if(!best)return null;
+    const {txt}=await osDownload(best.attributes.files[0].file_id);return {text2:txt,lang2:l2}}catch(err){return null}
+}
+const osQueryOf=m=>m.s!=null?{parent_feature_id:m.fid,season_number:m.s,episode_number:m.e}:{id:m.fid};
 $('osr').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.classList.contains('busy'))return;
   const d=osHits[+b.dataset.i];if(!d)return;const a=d.attributes;
   b.classList.add('busy');osMsg('Lade …');
   try{
-    const body=JSON.stringify({file_id:a.files[0].file_id});
-    const dl=auth=>fetch((auth?osBase():OSAPI)+'/download',{method:'POST',headers:osHead(true,auth),body});
-    let r;
-    try{await osAuth();r=await dl(!!os.token)}catch(err){r=null}
-    if(os.token&&(!r||r.status===401||r.status===403)){ // Anmeldung klemmt: neu anmelden …
-      try{os.token='';await osLogin();r=await dl(true)}catch(err){r=null}
-    }
-    if(!r||r.status===401||r.status===403)r=await dl(false); // … und notfalls ohne Anmeldung laden
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.link){osMsg(r.status===406||r.status===429||/quota|limit/i.test(j.message||'')
-      ?`Tageslimit erreicht.${os.user?'':' Mit Anmeldung bei OpenSubtitles sind 20 pro Tag möglich.'}${j.reset_time?' Neue Downloads in '+j.reset_time+'.':''}`
-      :osErr(r.status,j));return}
-    const name=osTitle(a)+'.srt';
-    let txt=null;
-    try{const f=await fetch(j.link);if(f.ok)txt=await f.text()}catch(err){}
-    if(!txt){osMsg(`Direkt laden ging nicht. <a href="${esc(j.link)}" target="_blank" rel="noopener">Datei öffnen</a>, in „Dateien“ sichern und dann unten über „Datei vom iPhone laden“ öffnen.`,true);return}
-    if(loadText(name,txt,osSel&&osSel.a&&osSel.a.img_url)){closeSheets();toast(j.remaining!=null?`Geladen · noch ${j.remaining} Downloads heute`:'Geladen')}
-  }catch(err){osMsg('Keine Verbindung zu OpenSubtitles. Bist du online?')}
+    const {txt,remaining}=await osDownload(a.files[0].file_id);
+    const meta=osMeta(a);
+    if(os.lang2&&os.lang2!==meta.lang)osMsg('Lade zweite Sprache …');
+    const sec=meta.fid?await osSecond(meta,osQueryOf(meta)):null;
+    if(loadText(osTitle(a)+'.srt',txt,osSel&&osSel.a&&osSel.a.img_url,{meta,text2:sec?sec.text2:'',lang2:sec?sec.lang2:''})){
+      closeSheets();toast(os.lang2&&!sec&&os.lang2!==meta.lang?'Geladen, zweite Sprache nicht gefunden':remaining!=null?`Geladen, noch ${remaining} Downloads heute`:'Geladen')}
+  }catch(err){osMsg(err.message||'Keine Verbindung zu OpenSubtitles. Bist du online?',err.html)}
   finally{b.classList.remove('busy')}
+});
+/* ---------- Nächste Folge ---------- */
+function nextEp(m){
+  if(!m||m.s==null||m.e==null)return null;
+  if(m.eps){const k=m.eps.findIndex(z=>z[0]===m.s);
+    if(k>=0){const n=m.eps[k][1].find(e=>e>m.e);if(n!=null)return {s:m.s,e:n};if(m.eps[k+1])return {s:m.eps[k+1][0],e:m.eps[k+1][1][0]};return null}}
+  return {s:m.s,e:m.e+1};
+}
+function nextUI(){
+  const m=cur&&cur.meta,n=nextEp(m);
+  const row=$('nextRow');row.hidden=!n;
+  if(n)row.innerHTML=`<button class="row" type="button" id="nextGo">${cur.img?`<img src="${esc(cur.img)}" alt="">`:''}<span class="tt"><b>Weiter mit ${epCode(n)}</b><small>${esc(m.title)}, Staffel ${n.s}, Folge ${n.e}</small></span><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--dim);flex:none"><path d="m2 2 5 5-5 5"/></svg></button>`;
+  $('nextT').textContent=n?'Weiter mit '+epCode(n):'';
+  nearEnd();
+}
+// Pille erst kurz vor Schluss zeigen: ab der letzten Minute Untertitel
+function nearEnd(){const n=nextEp(cur&&cur.meta),b=$('nextBtn');
+  const show=!!n&&subs.length&&now()>=subs[subs.length-1].s-60;if(b.hidden===show)b.hidden=!show}
+setInterval(nearEnd,1000);
+async function goNext(btn){
+  const m=cur&&cur.meta,n=nextEp(m);if(!n||btn.classList.contains('busy'))return;
+  btn.classList.add('busy');toast('Lade '+epCode(n)+' …');
+  try{
+    const q={parent_feature_id:m.fid,season_number:n.s,episode_number:n.e};
+    const best=osBest(await osQuery({...q,languages:m.lang||$('osl').value}));
+    if(!best){toast('Keine Untertitel für '+epCode(n)+' gefunden');return}
+    const {txt,remaining}=await osDownload(best.attributes.files[0].file_id);
+    const meta={...m,s:n.s,e:n.e};
+    const sec=await osSecond(meta,q);
+    if(loadText(epTitle(meta)+'.srt',txt,cur.img,{meta,text2:sec?sec.text2:'',lang2:sec?sec.lang2:''})){closeSheets();toast(remaining!=null?`${epCode(n)} geladen, noch ${remaining} Downloads heute`:epCode(n)+' geladen')}
+  }catch(err){toast(err.html?'Download ging nicht. Bitte über die Suche laden.':err.message)}
+  finally{btn.classList.remove('busy')}
+}
+$('nextBtn').addEventListener('click',()=>goNext($('nextBtn')));
+$('nextRow').addEventListener('click',e=>{const b=e.target.closest('#nextGo');if(b)goNext(b)});
+/* ---------- Zweite Sprache ---------- */
+$('osl2').innerHTML='<option value="">Aus</option>'+OSLANG.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
+$('osl2').value=os.lang2||'';
+$('osl2').addEventListener('change',async()=>{
+  os.lang2=$('osl2').value;osSave();
+  if(!cur)return;
+  if(!os.lang2){loadText(cur.name,cur.text,cur.img,{...cur,text2:'',lang2:''});return}
+  if(!cur.meta||!cur.meta.fid){toast('Nur für Untertitel aus der Suche');return}
+  if(os.lang2===cur.meta.lang){toast('Das ist schon die Hauptsprache');return}
+  toast('Lade zweite Sprache …');
+  const sec=await osSecond(cur.meta,osQueryOf(cur.meta));
+  if(!sec){toast('Zweite Sprache nicht gefunden');return}
+  const pos=now(),was=playing;loadText(cur.name,cur.text,cur.img,{...cur,...sec});setTime(pos);if(was)toggle();toast('Zweite Sprache geladen');
 });
 delete os.key;osView(false);
 
@@ -756,7 +904,7 @@ function setTheme(id){
 $('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.t)});
 setTheme(theme);
 setMode(mode);setFs(fs);setLock(lockOn&&MS);
-{const last=getLib()[0];if(last)loadText(last.name,last.text,last.img)}
+{const last=getLib()[0];if(last)loadText(last.name,last.text,last.img,last)}
 schedule();
 
 // Updates: beim Öffnen und beim Zurückkehren in die App nach neuer Version schauen und dann einmal neu laden
