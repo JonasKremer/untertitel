@@ -309,7 +309,7 @@ function scrollTo(el,smooth){
 }
 /* Sanftes Mitlaufen: Feder (kritisch gedämpft) statt fester Schritte, mit jedem Bildschirm-Frame
    und mit Bruchteilen von Pixeln (Rest per GPU-Verschiebung) – dadurch kein Ruckeln. */
-let gy=null,gv=0,gLast=0,gRAF=0,gsub=0;
+let gy=null,gv=0,gLast=0,gRAF=0,gsub=0,snapRAF=0,snapping=false;
 function clearSub(){if(gsub){gsub=0;list.style.transform=''}}
 function setY(y){
   const max=stage.scrollHeight-stage.clientHeight;
@@ -332,6 +332,7 @@ function glide(snap){
   if(!els.length)return;
   if(Date.now()<userUntil){gy=null;gv=0;clearSub();return}
   if(userUntil){backTo();return} // Zeit abgelaufen: sauber zurück, nicht von weit weg langsam gleiten
+  if(snapping)return;
   const target=glideTarget(),t=performance.now();
   if(snap){gy=target;gv=0;gLast=t;setY(gy);return}
   if(gy===null){gy=stage.scrollTop+gsub;gv=0;gLast=t}
@@ -535,15 +536,26 @@ let backShown=0;
 function backDir(quiet){const b=$('back');quiet=quiet||performance.now()-backShown<250;if(b.hidden||!els.length)return;const el=els[Math.max(0,lastI)];
   const up=topOf(el)+el.offsetHeight<stage.scrollTop+stage.clientHeight*0.66;
   if(up!==b.classList.contains('up')){b.classList.toggle('up',up);if(!quiet){b.classList.remove('turn');void b.offsetWidth;b.classList.add('turn')}b.setAttribute('aria-label',up?'Zur aktuellen Stelle nach oben':'Zur aktuellen Stelle nach unten')}}
-const userScroll=()=>{if(!subs.length)return;userUntil=Date.now()+5000;gy=null;gv=0;clearSub();if($('back').hidden){backShown=performance.now();$('back').classList.remove('turn');$('back').hidden=false;requestAnimationFrame(()=>backDir(true))}};
+const userScroll=()=>{if(!subs.length)return;if(snapping){cancelAnimationFrame(snapRAF);snapping=false}userUntil=Date.now()+5000;gy=null;gv=0;clearSub();if($('back').hidden){backShown=performance.now();$('back').classList.remove('turn');$('back').hidden=false;requestAnimationFrame(()=>backDir(true))}};
 stage.addEventListener('scroll',()=>{if(userUntil&&Date.now()<userUntil){userUntil=Math.max(userUntil,Date.now()+5000);backDir()}},{passive:true});
 ['touchstart','wheel'].forEach(ev=>stage.addEventListener(ev,userScroll,{passive:true}));
 // Zurück zur aktuellen Stelle: bei großer Entfernung erst nah heranspringen, dann weich hingleiten
+// Zurück zur aktuellen Stelle: zügig mit weichem Auslaufen statt langsamer Feder
+
 function backTo(){
   userUntil=0;$('back').hidden=true;lastKey='';
-  if(mode==='smooth'&&playing&&els.length){const t=glideTarget(),d=t-stage.scrollTop,h=stage.clientHeight;
-    if(Math.abs(d)>h*0.8){gy=t-Math.sign(d)*h*0.5;gv=0;gLast=performance.now();setY(gy)}}
-  render(!playing);
+  if(mode!=='smooth'||!els.length){render(!playing);return}
+  cancelAnimationFrame(snapRAF);
+  const h=stage.clientHeight;let y0=stage.scrollTop+gsub,t0=glideTarget();
+  if(Math.abs(t0-y0)>h*1.2){y0=t0-Math.sign(t0-y0)*h*1.2;setY(y0)} // von weit weg: erst nah heranspringen
+  const start=performance.now(),dur=420;snapping=true;
+  const step=now_=>{
+    const p=Math.min(1,(now_-start)/dur),e=1-Math.pow(1-p,3),t=glideTarget();
+    setY(y0+(t-y0)*e);
+    if(p<1){snapRAF=requestAnimationFrame(step);return}
+    snapping=false;gy=t;gv=0;gLast=performance.now();render(true);
+  };
+  snapRAF=requestAnimationFrame(step);
 }
 setInterval(()=>{if(userUntil&&Date.now()>userUntil)backTo()},500);
 $('back').addEventListener('click',backTo);
@@ -747,7 +759,15 @@ setMode(mode);setFs(fs);setLock(lockOn&&MS);
 {const last=getLib()[0];if(last)loadText(last.name,last.text,last.img)}
 schedule();
 
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Updates: beim Öffnen und beim Zurückkehren in die App nach neuer Version schauen und dann einmal neu laden
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;reloaded=true;if(playing)save();location.reload()});
+}
 }
 </script>
 </body>
