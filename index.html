@@ -91,7 +91,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 #nextBtn svg{color:var(--acc)}
 #nextBtn:active{transform:scale(.95)}
 #nextBtn.busy,#nextRow .busy{opacity:.5;pointer-events:none}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);box-shadow:0 8px 24px #0006;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:9px 14px;border-radius:12px;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:60}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);box-shadow:0 8px 24px #0006;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:9px 14px;border-radius:12px;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:60;pointer-events:none}
 /* Pfeil zur aktuellen Stelle: rund, gläsern, rechts über der Steuerleiste */
 #back{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(var(--fh,190px) + 14px);z-index:4;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--acc);
   background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 .5px #ffffff1f,0 6px 18px #00000059;
@@ -520,6 +520,9 @@ function pair(main,sec){
 }
 const idxIn=(arr,x)=>{let lo=0,hi=arr.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(arr[m].s<=x){r=m;lo=m+1}else hi=m-1}return r};
 // x: {name,text,img,meta,text2,lang2}; meta = Serie/Folge aus der Suche
+// Gleiche Folge mit geänderten Daten neu aufbauen, Stelle und Wiedergabe bleiben
+function reloadKeep(name,text,img,extra){const pos=now(),was=playing;
+  if(!loadText(name,text,img,extra))return false;setTime(pos);if(was&&!playing)toggle();return true}
 function loadText(name,text,img,extra){
   const parsed=parse(text);
   if(!parsed.length){alertBox('In dieser Datei wurden keine Untertitel gefunden. Ist es wirklich eine .srt-Datei?');return false}
@@ -545,7 +548,8 @@ function loadText(name,text,img,extra){
 // Serien-ID und Folgenliste für einen älteren Eintrag nachtragen (Suche kostet keinen Download)
 async function fillMeta(name){
   const x=getLib().find(y=>y.name===name);const m=x&&x.meta||(cur&&cur.name===name&&cur.meta);if(!m||m.fid)return;
-  try{const list=await osFeatures(m.title.toLowerCase());const hit=list.find(z=>z.kind==='tv');if(!hit)return;
+  if(!m.title)return;
+  try{const list=await osFeatures(m.title.toLowerCase(),true);const hit=list.find(z=>z.kind==='tv');if(!hit)return;
     const a=hit.a,seas=osSeasons(a);
     const meta={...m,fid:String(a.feature_id),title:tc(a.title),lang:m.lang||os.lang||'de'};
     if(seas.length)meta.eps=seas.map(z=>[z.season_number,z.episodes.map(q=>q.episode_number).sort((p,q)=>p-q)]);
@@ -602,8 +606,11 @@ $('libl').addEventListener('click',e=>{
 });
 
 // Meldungen liegen über allen Menüs; im Folgen-Menü zusätzlich als Text darin. Längere Texte bleiben länger stehen.
-addEventListener('error',e=>{try{toast('Fehler: '+(e.message||e.error)+(e.lineno?' (Zeile '+e.lineno+')':''))}catch(x){}});
-addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('Fehler: '+(r&&r.message||r))}catch(x){}});
+// Unerwartete Fehler sichtbar machen (hilft bei Problemen, die nur am iPhone auftreten); harmlose Browser-Meldungen nicht
+let lastErr='';
+const showErr=t=>{t=String(t||'');if(!t||/ResizeObserver|^Script error|AbortError|NotAllowedError/i.test(t)||t===lastErr)return;lastErr=t;setTimeout(()=>lastErr='',8000);try{toast('Fehler: '+t)}catch(x){}};
+addEventListener('error',e=>{if(e.target&&e.target!==window)return;showErr((e.message||e.error)+(e.lineno?' (Zeile '+e.lineno+')':''))});
+addEventListener('unhandledrejection',e=>{const r=e.reason;showErr(r&&(r.name==='AbortError'?r.name:r.message)||r)});
 let tt;function toast(t,keep){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);
   if(!$('show').hidden)$('shmsg').textContent=t;
   if(!keep)tt=setTimeout(()=>el.hidden=true,Math.max(1800,t.length*70))}
@@ -627,7 +634,6 @@ function backDir(quiet){const b=$('back');quiet=quiet||performance.now()-backSho
 const userScroll=()=>{if(!subs.length)return;if(snapping){cancelAnimationFrame(snapRAF);snapping=false}userUntil=Date.now()+5000;gy=null;gv=0;clearSub();if($('back').hidden){backShown=performance.now();$('back').classList.remove('turn');$('back').hidden=false;requestAnimationFrame(()=>backDir(true))}};
 stage.addEventListener('scroll',()=>{if(userUntil&&Date.now()<userUntil){userUntil=Math.max(userUntil,Date.now()+5000);backDir()}},{passive:true});
 ['touchstart','wheel'].forEach(ev=>stage.addEventListener(ev,userScroll,{passive:true}));
-// Zurück zur aktuellen Stelle: bei großer Entfernung erst nah heranspringen, dann weich hingleiten
 // Zurück zur aktuellen Stelle: zügig mit weichem Auslaufen statt langsamer Feder
 
 function backTo(){
@@ -658,7 +664,7 @@ $('gob').addEventListener('click',jump);
 $('jump').addEventListener('input',()=>{const el=$('jump'),d=el.value.replace(/\D/g,'').slice(0,6);
   el.value=d.length<3?d:d.length<5?d.slice(0,-2)+':'+d.slice(-2):d.slice(0,-4)+':'+d.slice(-4,-2)+':'+d.slice(-2)});
 $('jump').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowLeft')setTime(now()-1);if(e.key==='ArrowRight')setTime(now()+1);if(e.key==='Escape')closeSheets()});
+document.addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==='Escape'){closeSheets();return}if(!$('lib').hidden||!$('opts').hidden||!$('show').hidden)return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowLeft')setTime(now()-1);if(e.key==='ArrowRight')setTime(now()+1);if(e.key==='Escape')closeSheets()});
 window.addEventListener('pagehide',save);
 const resume=()=>{if(playing){lock=null;wake(true);lastKey='';render(true);schedule()}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else resume()});
@@ -675,7 +681,8 @@ const osSave=()=>{const keep=os.remember===false?{...os,user:'',pass:'',token:''
   for(let i=0;i<20;i++){try{localStorage.setItem('oscfg',j);break}catch(e){const lib=getLib();if(!lib.length)break;lib.pop();try{localStorage.setItem('sublib',JSON.stringify(lib))}catch(err){}}}
   idbPut('oscfg',keep)};
 // Zweite Kopie der Anmeldung in IndexedDB, falls iOS den kleinen Speicher einmal leert
-function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('untertitel',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+let dbP=null;
+function idb(){return dbP=dbP||new Promise((ok,no)=>{try{const r=indexedDB.open('untertitel',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}).catch(e=>{dbP=null;throw e})}
 function idbPut(k,v){idb().then(db=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(JSON.parse(JSON.stringify(v)),k)}).catch(()=>{})}
 function idbGet(k){return idb().then(db=>new Promise(ok=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})).catch(()=>null)}
 if(!(os.user&&os.pass))idbGet('oscfg').then(v=>{if(v&&v.user&&v.pass&&!os.user){os={...v,...os,user:v.user,pass:v.pass};try{localStorage.setItem('oscfg',JSON.stringify(os))}catch(e){}osView(false)}});
@@ -704,7 +711,7 @@ $('oslogin').addEventListener('submit',async e=>{
   finally{$('osdo').disabled=false}
 });
 $('oslogout').addEventListener('click',()=>{
-  if(os.token)fetch(osBase()+'/logout',{method:'DELETE',headers:osHead()}).catch(()=>{});
+  if(os.token)net(osBase()+'/logout',{method:'DELETE',headers:osHead()}).catch(()=>{});
   os.user='';os.pass='';os.token='';os.base='';os.allowed=0;osSave();idbPut('oscfg',{});$('ospass').value='';osView(false);osMsg('');
 });
 function osHead(json,auth=true){
@@ -714,8 +721,15 @@ function osHead(json,auth=true){
   return h;
 }
 const osBase=()=>os.base?`https://${os.base}/api/v1`:OSAPI;
+// fetch mit Zeitlimit: hängt das Netz, kommt nach 20 s eine Meldung statt ewig „Lade …“
+async function net(url,opt={},ms=20000){
+  const ac=window.AbortController?new AbortController():null,t=ac&&setTimeout(()=>ac.abort(),ms);
+  try{return await fetch(url,ac?{...opt,signal:ac.signal}:opt)}
+  catch(err){throw new Error(ac&&ac.signal.aborted?'OpenSubtitles antwortet gerade nicht. Bitte gleich nochmal versuchen.':'Keine Verbindung zu OpenSubtitles. Bist du online?')}
+  finally{clearTimeout(t)}
+}
 async function osLogin(){
-  const r=await fetch(OSAPI+'/login',{method:'POST',headers:osHead(true,false),body:JSON.stringify({username:os.user,password:os.pass})});
+  const r=await net(OSAPI+'/login',{method:'POST',headers:osHead(true,false),body:JSON.stringify({username:os.user,password:os.pass})});
   if(!r.ok){os.token='';osSave();const e=new Error(r.status===401?'Benutzername oder Passwort stimmt nicht.':'Anmeldung gerade nicht möglich ('+r.status+'). Deine Daten bleiben gespeichert.');e.wrong=r.status===401;throw e}
   const j=await r.json();os.token=j.token;os.base=j.base_url||'';os.tokenAt=Date.now();os.allowed=j.user&&j.user.allowed_downloads;osSave();
 }
@@ -725,13 +739,13 @@ const osErr=(st,j)=>{const d=j&&(j.message||(j.errors&&j.errors.join(', ')))||''
 let osHits=[],osLast=null,osSel=null,osSeason=null,osSugList=[],osSugN=0,osSugT=0;
 const tc=t=>(t||'').split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):w).join(' ');
 /* Vorschläge beim Tippen: Serien zuerst, dann Filme */
-async function osFeatures(q){
+async function osFeatures(q,quiet){
   let fail='';
-  const get=type=>fetch(`${OSAPI}/features?query=${encodeURIComponent(q)}&type=${type}`,{headers:osHead(false,false)})
+  const get=type=>net(`${OSAPI}/features?query=${encodeURIComponent(q)}&type=${type}`,{headers:osHead(false,false)})
     .then(async r=>{if(r.ok)return r.json();fail=osErr(r.status,await r.json().catch(()=>null));return {data:[]}})
-    .catch(err=>{fail='Keine Verbindung zu OpenSubtitles ('+(err&&err.message||err)+').';return {data:[]}});
+    .catch(err=>{fail=err.message;return {data:[]}});
   const [tv,mv]=await Promise.all([get('tvshow'),get('movie')]);
-  if(fail&&!(tv.data||[]).length&&!(mv.data||[]).length)toast(fail);
+  if(fail&&!quiet&&!(tv.data||[]).length&&!(mv.data||[]).length)toast(fail);
   const list=[...(tv.data||[]).slice(0,6).map(x=>({kind:'tv',a:x.attributes})),...(mv.data||[]).slice(0,3).map(x=>({kind:'movie',a:x.attributes}))];
   // Genauer Titel zuerst, dann Titel, die so anfangen – sonst Reihenfolge von OpenSubtitles
   const sc=x=>{const t=(x.a.title||'').toLowerCase();return t===q?0:t.startsWith(q)?1:2};
@@ -750,7 +764,7 @@ $('osq').addEventListener('input',()=>{
 });
 $('ossug').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&osSugList[+b.dataset.i])osPick(osSugList[+b.dataset.i])});
 $('osf').addEventListener('submit',async e=>{e.preventDefault();const q=$('osq').value.trim().toLowerCase();if(q.length<2)return;
-  if(!osSugList.length){osMsg('Suche …');osSug(await osFeatures(q));osMsg('')}
+  if(!osSugList.length){osMsg('Suche …');osSugN++;osSug(await osFeatures(q));osMsg('')}
   if(osSugList[0])osPick(osSugList[0]);else osMsg('Nichts gefunden.')});
 function osPick(x){
   clearTimeout(osSugT);osSugN++;osSug([]);document.activeElement.blur();
@@ -785,7 +799,7 @@ async function osFind(p){
   const qs=Object.keys(p).sort().map(k=>k+'='+encodeURIComponent(p[k])).join('&'); // sortiert & klein: so will es die API
   $('osr').innerHTML='';osMsg('Suche Untertitel …');
   try{
-    const r=await fetch(OSAPI+'/subtitles?'+qs,{headers:osHead(false,false)});
+    const r=await net(OSAPI+'/subtitles?'+qs,{headers:osHead(false,false)});
     if(!r.ok){osMsg(osErr(r.status,await r.json().catch(()=>null)));return}
     const j=await r.json();
     osHits=(j.data||[]).filter(d=>d.attributes&&d.attributes.files&&d.attributes.files.length).slice(0,40);
@@ -795,7 +809,7 @@ async function osFind(p){
       const tags=[a.download_count!=null?a.download_count.toLocaleString('de-DE')+' Downloads':'',a.hearing_impaired?'für Hörgeschädigte':'',a.from_trusted?'geprüft':'',a.ai_translated||a.machine_translated?'maschinell übersetzt':''].filter(Boolean).join(', ');
       return `<button class="row" data-i="${i}"><span class="tt"><b>${esc(a.release||a.files[0].file_name||osTitle(a))}</b><small>${esc(tags)}</small></span></button>`}).join('');
     $('osmsg').scrollIntoView({behavior:'smooth',block:'start'});
-  }catch(err){osMsg('Keine Verbindung zu OpenSubtitles. Bist du online?')}
+  }catch(err){osMsg(err.message)}
 }
 function osTitle(a){const f=a.feature_details||{};const pad=n=>String(n).padStart(2,'0');
   if(f.feature_type==='Episode'||f.season_number)return `${f.parent_title||f.title||''} S${pad(f.season_number||0)}E${pad(f.episode_number||0)}`.trim();
@@ -803,26 +817,26 @@ function osTitle(a){const f=a.feature_details||{};const pad=n=>String(n).padStar
 // Eine Datei bei OpenSubtitles herunterladen; wirft Fehler mit lesbarer Meldung
 async function osDownload(fileId){
   const body=JSON.stringify({file_id:fileId});
-  const dl=auth=>fetch((auth?osBase():OSAPI)+'/download',{method:'POST',headers:osHead(true,auth),body});
+  const dl=auth=>net((auth?osBase():OSAPI)+'/download',{method:'POST',headers:osHead(true,auth),body});
   let r;
   try{await osAuth();r=await dl(!!os.token)}catch(err){r=null}
   if(os.token&&(!r||r.status===401||r.status===403)){ // Anmeldung klemmt: neu anmelden …
     try{os.token='';await osLogin();r=await dl(true)}catch(err){r=null}
   }
-  if(!r||r.status===401||r.status===403)r=await dl(false); // … und notfalls ohne Anmeldung laden
+  if(!r||r.status===401||r.status===403)r=await dl(false); // … und notfalls ohne Anmeldung laden (wirft bei Netzproblem eine lesbare Meldung)
   const j=await r.json().catch(()=>({}));
   if(!r.ok||!j.link)throw new Error(r.status===406||r.status===429||/quota|limit/i.test(j.message||'')
     ?`Tageslimit erreicht.${os.user?'':' Mit Anmeldung bei OpenSubtitles sind 20 pro Tag möglich.'}${j.reset_time?' Neue Downloads in '+j.reset_time+'.':''}`
     :osErr(r.status,j));
   let txt=null;
-  try{const f=await fetch(j.link);if(f.ok)txt=await f.text()}catch(err){}
+  try{const f=await net(j.link,{},30000);if(f.ok)txt=await f.text()}catch(err){}
   if(!txt){const e=new Error(`Direkt laden ging nicht. <a href="${esc(j.link)}" target="_blank" rel="noopener">Datei öffnen</a>, in „Dateien“ sichern und dann unten über „Datei vom iPhone laden“ öffnen.`);e.html=true;throw e}
   return {txt,remaining:j.remaining};
 }
 // Untertitel suchen (Rohdaten) und den besten Treffer wählen
 async function osQuery(p){
   const qs=Object.keys(p).sort().map(k=>k+'='+encodeURIComponent(p[k])).join('&');
-  const r=await fetch(OSAPI+'/subtitles?'+qs,{headers:osHead(false,false)});
+  const r=await net(OSAPI+'/subtitles?'+qs,{headers:osHead(false,false)});
   if(!r.ok)throw new Error(osErr(r.status,await r.json().catch(()=>null)));
   const j=await r.json();return (j.data||[]).filter(d=>d.attributes&&d.attributes.files&&d.attributes.files.length);
 }
@@ -831,7 +845,8 @@ const osBest=hits=>hits.slice().sort((x,y)=>{const a=x.attributes,b=y.attributes
 // Serien-Infos zu einem Treffer, damit „Nächste Folge“ und die Bibliothek wissen, wo man ist
 function osMeta(a){
   const f=a.feature_details||{},show=osSel&&osSel.a;
-  const m={fid:String(f.parent_feature_id||(show&&show.feature_id)||f.feature_id),title:tc(f.parent_title||(show&&show.title)||f.title||f.movie_name||''),lang:a.language||$('osl').value};
+  const id=f.parent_feature_id||(show&&show.feature_id)||f.feature_id;
+  const m={fid:id!=null?String(id):'',title:tc(f.parent_title||(show&&show.title)||f.title||f.movie_name||''),lang:a.language||$('osl').value};
   if(f.season_number!=null&&(f.episode_number!=null)){m.s=+f.season_number;m.e=+f.episode_number}
   else if(osSeason&&osLast&&osLast.episode_number){m.s=osSeason.season_number;m.e=osLast.episode_number}
   const seas=show&&osSel.seas;if(seas&&seas.length)m.eps=seas.map(z=>[z.season_number,z.episodes.map(e=>e.episode_number).sort((p,q)=>p-q)]);
@@ -881,9 +896,9 @@ async function loadEp(n,lang,btn){
   const m=cur&&cur.meta;if(!m||!m.fid){toast('Zu dieser Folge fehlen die Serien-Infos. Bitte über die Suche laden.');return false}
   if(btn&&btn.classList.contains('busy'))return false;
   const meta={...m,s:n.s,e:n.e,lang},name=epTitle(meta)+'.srt';
-  const had=getLib().find(x=>x.name===name&&x.meta&&x.meta.lang===lang);
+  const had=getLib().find(x=>x.name===name&&x.meta&&(x.meta.lang||m.lang)===lang);
   if(had){if(loadText(had.name,had.text,had.img||cur.img,had)){closeSheets();toast(epCode(n)+' geladen')}return true}
-  if(btn)btn.classList.add('busy');toast('Lade '+epCode(n)+' …',true);
+  if(btn)btn.classList.add('busy');toast('Lade '+epCode(n)+(lang!==m.lang?' ('+langName(lang)+')':'')+' …',true);
   try{
     const q={parent_feature_id:m.fid,season_number:n.s,episode_number:n.e};
     const best=osBest(await osQuery({...q,languages:lang}));
@@ -892,16 +907,17 @@ async function loadEp(n,lang,btn){
     const sec=await osSecond(meta,q);
     if(loadText(name,txt,cur.img,{meta,text2:sec?sec.text2:'',lang2:sec?sec.lang2:''})){closeSheets();toast(remaining!=null?`${epCode(n)} geladen, noch ${remaining} Downloads heute`:epCode(n)+' geladen')}
     return true;
-  }catch(err){toast(err.html?'Download ging nicht. Bitte über die Suche laden.':err.message);return false}
+  }catch(err){toast(err.html?'Download ging nicht. Bitte über die Suche laden.':err.message||'Laden ging nicht.');return false}
   finally{if(btn)btn.classList.remove('busy')}
 }
+const langName=c=>(OSLANG.find(x=>x[0]===c)||[c,c])[1];
 const goNext=btn=>{const m=cur&&cur.meta,n=nextEp(m);if(n)loadEp(n,m.lang||$('osl').value,btn)};
 /* ---------- Serien-Menü (Titel antippen) ---------- */
 const showCache={};let shSeason=null;
 $('shl').innerHTML=OSLANG.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
 async function showSeasons(m){
   if(showCache[m.fid])return showCache[m.fid];
-  try{const r=await fetch(`${OSAPI}/features?feature_id=${encodeURIComponent(m.fid)}`,{headers:osHead(false,false)});
+  try{const r=await net(`${OSAPI}/features?feature_id=${encodeURIComponent(m.fid)}`,{headers:osHead(false,false)});
     const j=await r.json();const a=j.data&&j.data[0]&&j.data[0].attributes;
     if(a){const seas=osSeasons(a);if(seas.length)return showCache[m.fid]=seas}}catch(err){}
   return m.eps?m.eps.map(([sn,eps])=>({season_number:sn,episodes:eps.map(e=>({episode_number:e}))})):[];
@@ -930,9 +946,9 @@ $('she').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   loadEp(n,$('shl').value,b)});
 // Sprache ändern: aktuelle Folge in der neuen Sprache laden, Position bleibt
 $('shl').addEventListener('change',async()=>{const m=cur.meta,l=$('shl').value;if(l===m.lang)return;
-  $('shmsg').textContent='Lade Folge in der neuen Sprache …';const pos=now(),was=playing;
+  const pos=now(),was=playing;
   const ok=await loadEp({s:m.s,e:m.e},l,null);
-  if(ok){setTime(pos);if(was&&!playing)toggle();os.lang=l;osSave();$('osl').value=l}else{$('shl').value=m.lang;$('shmsg').textContent=''}});
+  if(ok){setTime(pos);if(was&&!playing)toggle();os.lang=l;osSave();$('osl').value=l}else $('shl').value=m.lang||l});
 $('shNew').addEventListener('click',()=>{$('show').hidden=true;openSheet('lib');if($('osf').hidden)$('ospX').click();else $('osq').focus()});
 $('nextBtn').addEventListener('click',()=>goNext($('nextBtn')));
 $('nextRow').addEventListener('click',e=>{const b=e.target.closest('#nextGo');if(b)goNext(b)});
@@ -942,13 +958,14 @@ $('osl2').value=os.lang2||'';
 $('osl2').addEventListener('change',async()=>{
   os.lang2=$('osl2').value;osSave();
   if(!cur)return;
-  if(!os.lang2){loadText(cur.name,cur.text,cur.img,{...cur,text2:'',lang2:''});return}
+  if(!os.lang2){reloadKeep(cur.name,cur.text,cur.img,{...cur,text2:'',lang2:''});return}
   if(!cur.meta||!cur.meta.fid){toast('Nur für Untertitel aus der Suche');return}
   if(os.lang2===cur.meta.lang){toast('Das ist schon die Hauptsprache');return}
-  toast('Lade zweite Sprache …');
+  toast('Lade zweite Sprache …',true);const was=cur.name;
   const sec=await osSecond(cur.meta,osQueryOf(cur.meta));
   if(!sec){toast('Zweite Sprache nicht gefunden');return}
-  const pos=now(),was=playing;loadText(cur.name,cur.text,cur.img,{...cur,...sec});setTime(pos);if(was)toggle();toast('Zweite Sprache geladen');
+  if(!cur||cur.name!==was)return; // inzwischen andere Folge geladen
+  reloadKeep(cur.name,cur.text,cur.img,{...cur,...sec});toast('Zweite Sprache geladen');
 });
 delete os.key;osView(false);
 
@@ -995,7 +1012,9 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
     reg.update().catch(()=>{});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
   }).catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||reloaded)return;reloaded=true;if(playing)save();location.reload()});
+  const doReload=()=>{if(reloaded||(playing&&!document.hidden))return;reloaded=true;save();location.reload()};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;window.__upd=doReload;doReload()});
+  setInterval(()=>{if(window.__upd)window.__upd()},2000);
 }
 }
 </script>

@@ -1,6 +1,6 @@
 // Offline-Cache: Die App startet auch ohne Internet.
 // Nach einer Änderung an der App die Versionsnummer erhöhen.
-const V = 'untertitel-v22';
+const V = 'untertitel-v23';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'wach.mp4', 'stille.m4a'];
 
 self.addEventListener('install', e => {
@@ -29,7 +29,8 @@ self.addEventListener('fetch', e => {
   // Die App-Seite: erst aus dem Netz (damit Updates sofort da sind), offline aus dem Cache.
   if (r.mode === 'navigate') {
     e.respondWith(
-      fetch(r, { cache: 'no-cache' }).then(res => {
+      // Über die URL statt das Navigations-Request: manche Safari-Versionen lehnen das Request mit Zusatzoptionen ab
+      fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
         if (res.ok) caches.open(V).then(c => c.put('./', res.clone()));
         return res;
       }).catch(() => caches.match('./', { ignoreSearch: true }))
