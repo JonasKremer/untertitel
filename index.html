@@ -197,25 +197,23 @@ footer{position:relative;z-index:3;flex:none;padding:6px 16px calc(14px + env(sa
   <div class="grab"></div>
   <div class="top"><h2>Deine Untertitel</h2><button class="ic x" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <section class="os" aria-label="Untertitel online suchen">
-    <h3><span>Online suchen</span><button class="lnk" id="oskBtn" type="button">Zugang</button></h3>
-    <div id="osForm">
-      <form id="osf" style="display:grid;gap:8px">
-        <input id="osq" placeholder="Serie oder Film" enterkeyhint="search" autocomplete="off" autocapitalize="off">
-        <div class="osrow">
-          <input id="oss" inputmode="numeric" placeholder="Staffel" autocomplete="off">
-          <input id="ose" inputmode="numeric" placeholder="Folge" autocomplete="off">
-          <select id="osl" aria-label="Sprache"></select>
-        </div>
-        <button class="go2" id="osgo">Suchen</button>
-      </form>
-    </div>
-    <div id="osKey" hidden style="display:grid;gap:8px">
-      <p class="msg">Einmalig einrichten: kostenloses Konto bei <a href="https://www.opensubtitles.com" target="_blank" rel="noopener">opensubtitles.com</a>, dann im Profil unter „API consumers“ einen Zugang anlegen und den Schlüssel hier eintragen. Mit Benutzername und Passwort sind 20 statt 5 Downloads pro Tag möglich. Alles bleibt nur auf diesem iPhone gespeichert.</p>
-      <input id="oskey" placeholder="API-Schlüssel" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <input id="osuser" placeholder="Benutzername (optional)" autocomplete="username" autocapitalize="off">
-      <input id="ospass" type="password" placeholder="Passwort (optional)" autocomplete="current-password">
-      <button class="go2" id="oskSave" type="button">Speichern</button>
-    </div>
+    <h3><span>Online suchen</span><button class="lnk" id="oskBtn" type="button">Anmelden</button></h3>
+    <form id="oslogin" action="#" method="post" hidden style="display:grid;gap:8px">
+      <p class="msg">Optional: Mit deinem kostenlosen Konto bei <a href="https://www.opensubtitles.com" target="_blank" rel="noopener">opensubtitles.com</a> sind 20 statt 5 Downloads pro Tag möglich.</p>
+      <input id="osuser" name="username" type="text" placeholder="Benutzername" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      <input id="ospass" name="password" type="password" placeholder="Passwort" autocomplete="current-password" required>
+      <button class="go2" id="osdo" type="submit">Anmelden</button>
+    </form>
+    <div id="osacct" hidden class="msg" style="display:flex;align-items:center;gap:8px"><span id="osacctT" style="flex:1"></span><button class="lnk" id="oslogout" type="button">Abmelden</button></div>
+    <form id="osf" style="display:grid;gap:8px">
+      <input id="osq" placeholder="Serie oder Film" enterkeyhint="search" autocomplete="off" autocapitalize="off">
+      <div class="osrow">
+        <input id="oss" inputmode="numeric" placeholder="Staffel" autocomplete="off">
+        <input id="ose" inputmode="numeric" placeholder="Folge" autocomplete="off">
+        <select id="osl" aria-label="Sprache"></select>
+      </div>
+      <button class="go2" id="osgo">Suchen</button>
+    </form>
     <p class="msg" id="osmsg"></p>
     <div id="osr"></div>
   </section>
@@ -521,23 +519,32 @@ const osMsg=(t,html)=>{const m=$('osmsg');if(html)m.innerHTML=t;else m.textConte
 $('osl').innerHTML=OSLANG.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
 $('osl').value=os.lang||'de';
 $('osl').addEventListener('change',()=>{os.lang=$('osl').value;osSave()});
-function osView(edit){
-  const need=edit||!os.key;
-  $('osKey').hidden=!need;$('osForm').hidden=need;
-  $('oskBtn').textContent=need&&os.key?'Abbrechen':'Zugang';$('oskBtn').hidden=!os.key;
-  if(need){$('oskey').value=os.key||'';$('osuser').value=os.user||'';$('ospass').value=os.pass||''}
-  osMsg('');
+// Schlüssel der App bei OpenSubtitles (gehört zur App, nicht zum Benutzer)
+const OSKEY='bXpNsZBYIv3jXL5T9HRxSB6bTBZPtzU3';
+function osView(showLogin){
+  const inn=!!(os.user&&os.pass);
+  $('oslogin').hidden=!showLogin||inn;
+  $('osacct').hidden=!inn;
+  if(inn)$('osacctT').textContent=`Angemeldet als ${os.user}`+(os.allowed?` · ${os.allowed} Downloads pro Tag`:'');
+  $('oskBtn').hidden=inn;$('oskBtn').textContent=showLogin?'Abbrechen':'Anmelden';
 }
-$('oskBtn').addEventListener('click',()=>osView($('osKey').hidden));
-$('oskSave').addEventListener('click',async()=>{
-  os.key=$('oskey').value.trim();os.user=$('osuser').value.trim();os.pass=$('ospass').value;os.token='';os.base='';osSave();
-  if(!os.key){osMsg('Bitte den API-Schlüssel eintragen.');return}
-  osView(false);
-  if(os.user&&os.pass){osMsg('Melde an …');try{await osLogin();osMsg(`Angemeldet · ${os.allowed||20} Downloads pro Tag`)}catch(e){osMsg(e.message)}}
-  else osMsg('Gespeichert – du kannst jetzt suchen.');
+$('oskBtn').addEventListener('click',()=>{const show=$('oslogin').hidden;osView(show);osMsg('');if(show)$('osuser').focus()});
+// Echtes <form> mit username/current-password, damit der iPhone-Passwortmanager ausfüllt und speichert
+$('oslogin').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const u=$('osuser').value.trim(),pw=$('ospass').value;if(!u||!pw)return;
+  $('osdo').disabled=true;osMsg('Melde an …');
+  os.user=u;os.pass=pw;os.token='';os.base='';
+  try{await osLogin();osSave();document.activeElement.blur();osView(false);osMsg('Angemeldet.')}
+  catch(err){os.user='';os.pass='';osSave();osMsg(err.message||'Keine Verbindung zu OpenSubtitles.')}
+  finally{$('osdo').disabled=false}
+});
+$('oslogout').addEventListener('click',()=>{
+  if(os.token)fetch(osBase()+'/logout',{method:'DELETE',headers:osHead()}).catch(()=>{});
+  os.user='';os.pass='';os.token='';os.base='';os.allowed=0;osSave();$('ospass').value='';osView(false);osMsg('Abgemeldet.');
 });
 function osHead(json,auth=true){
-  const h={'Accept':'application/json','Api-Key':os.key,'X-User-Agent':'Untertitel-Player v1.0'};
+  const h={'Accept':'application/json','Api-Key':OSKEY,'X-User-Agent':'Untertitel-Player v1.0'};
   if(json)h['Content-Type']='application/json';
   if(auth&&os.token)h.Authorization='Bearer '+os.token;
   return h;
@@ -549,7 +556,7 @@ async function osLogin(){
   const j=await r.json();os.token=j.token;os.base=j.base_url||'';os.tokenAt=Date.now();os.allowed=j.user&&j.user.allowed_downloads;osSave();
 }
 async function osAuth(){if(os.user&&os.pass&&(!os.token||Date.now()-(os.tokenAt||0)>20*3600e3))await osLogin()}
-const osErr=st=>st===401||st===403?'Der API-Schlüssel wird nicht akzeptiert. Tippe auf „Zugang“ und prüfe ihn.':st===429?'Zu viele Anfragen – kurz warten und nochmal versuchen.':'OpenSubtitles antwortet nicht richtig ('+st+').';
+const osErr=st=>st===401||st===403?'OpenSubtitles hat die Anfrage abgelehnt. Bitte später nochmal versuchen.':st===429?'Zu viele Anfragen – kurz warten und nochmal versuchen.':'OpenSubtitles antwortet nicht richtig ('+st+').';
 let osHits=[];
 $('osf').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -588,7 +595,7 @@ $('osr').addEventListener('click',async e=>{
     if(r.status===401&&os.user&&os.pass){os.token='';await osLogin();r=await fetch(osBase()+'/download',{method:'POST',headers:osHead(true),body})}
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.link){osMsg(r.status===406||r.status===429||/quota|limit/i.test(j.message||'')
-      ?`Tageslimit erreicht.${os.user?'':' Mit Benutzername und Passwort (unter „Zugang“) sind 20 pro Tag möglich.'}${j.reset_time?' Neue Downloads in '+j.reset_time+'.':''}`
+      ?`Tageslimit erreicht.${os.user?'':' Angemeldet (oben „Anmelden“) sind 20 pro Tag möglich.'}${j.reset_time?' Neue Downloads in '+j.reset_time+'.':''}`
       :osErr(r.status));return}
     const name=osTitle(a)+'.srt';
     let txt=null;
@@ -598,7 +605,7 @@ $('osr').addEventListener('click',async e=>{
   }catch(err){osMsg('Keine Verbindung zu OpenSubtitles. Bist du online?')}
   finally{b.classList.remove('busy')}
 });
-osView(false);
+delete os.key;osView(false);
 
 const THEMES=[
  {id:'166',n:'Schiefergrün',c:['#112f2c','#fbe6a0','#f48067']},
