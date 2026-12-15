@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Untertitel-Player</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Untertitel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#112f2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#112f2c;--sf:#183c38;--sf2:#204843;--ink:#fbe6a0;--past:#c8be86;--fut:#949670;--dim:#8a906a;--line:#24504a;--acc:#f48067;--on:#112f2c}
+/* Farben: Sanzo Wada, A Dictionary of Color Combinations, Nr. 166 – Deep Slate Green, Naples Yellow, Grenadine Pink */
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,-apple-system,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.ic:active{background:var(--sf2)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:relative;z-index:3;display:flex;align-items:center;gap:6px;padding:10px 10px 10px 16px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;flex:none}
+.ttl{flex:1;margin-left:6px}
+.ttl h1{font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl p{margin:0;font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<header>
+  <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="stroke:var(--bg)" stroke-width="2.4" stroke-linecap="round"><path d="M5 9h14M5 14h9M17 14h2M5 19h6"/></svg></div>
+  <div class="ttl"><h1 id="name">Untertitel</h1><p id="sub">Keine Datei geladen</p></div>
+  <button id="mode" class="ic" aria-label="Mitscrollen umschalten"><svg id="mi" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg></button>
+  <button id="set" class="ic" aria-label="Darstellung"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 9 5l5 14M5.8 14h6.4M15 19l3.2-8 3.2 8M16 16.6h4.4"/></svg></button>
+  <button id="files" class="ic" aria-label="Dateien"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+</header>
+
+<style>
+.wrap{flex:1 1 0;position:relative;min-height:0;overflow:hidden}
+#stage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:34vh 10px 55vh;overscroll-behavior:contain}
+.fade{position:absolute;left:0;right:0;height:56px;pointer-events:none;z-index:1}.fade.t{top:0;background:linear-gradient(var(--bg),transparent)}.fade.b{bottom:0;background:linear-gradient(transparent,var(--bg))}
+#list{max-width:680px;margin:0 auto;--fs:22px}
+#list p{margin:0 0 4px;padding:12px 14px 12px 8px;border-radius:14px;display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;align-items:baseline;font-size:var(--fs);line-height:1.42;white-space:pre-line;text-wrap:pretty;cursor:pointer;color:var(--fut);transition:color .3s;contain:layout paint}
+#list p.past{color:var(--past)}
+#list p.now{color:var(--ink);background:var(--sf);box-shadow:inset 3px 0 0 var(--acc)}
+#list p.gap{color:var(--past);background:var(--gapbg);box-shadow:inset 3px 0 0 var(--ln)}
+#list p:active{background:var(--sf2)}
+#list .ts{font-size:12px;line-height:1;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
+#list p.now .ts{color:var(--acc)}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:10px 16px;border-radius:20px;white-space:nowrap;box-shadow:0 8px 24px #0009;z-index:4}
+#mode.on{color:var(--acc)}
+#back{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--on);font-weight:700;font-size:15px;min-height:42px;padding:0 18px;border-radius:21px;box-shadow:0 8px 24px #0009}
+</style>
+<style>
+#empty{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px 28px;text-align:center}
+#empty h2{font-size:30px;line-height:1.1;margin:22px 0 10px}
+#empty>p{color:var(--dim);margin:0 0 24px;max-width:320px}
+.art{width:min(240px,60vw)}
+.steps{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:10px;text-align:left;max-width:320px}
+.steps li{display:flex;gap:12px;align-items:baseline;color:var(--past)}
+.steps b{flex:none;width:24px;height:24px;border-radius:12px;background:var(--sf2);color:var(--acc);font-size:13px;display:grid;place-items:center}
+.cta{display:flex;align-items:center;justify-content:center;background:var(--acc);color:var(--on);font-weight:700;border-radius:16px;min-height:54px;padding:0 26px;cursor:pointer}
+.cta input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<div class="wrap">
+  <main id="stage"><div id="list"></div></main>
+  <div class="fade t"></div><div class="fade b"></div>
+  <div id="empty">
+    <svg class="art" viewBox="0 0 240 150" aria-hidden="true">
+      <rect x="18" y="8" width="204" height="118" rx="14" style="fill:var(--sf);stroke:var(--sf2)"  stroke-width="2"/>
+      <rect x="96" y="126" width="48" height="10" style="fill:var(--sf2)"/><rect x="74" y="136" width="92" height="6" rx="3" style="fill:var(--sf2)"/>
+      <rect x="40" y="88" width="120" height="9" rx="4.5" style="fill:var(--acc)"/><rect x="40" y="104" width="84" height="9" rx="4.5" style="fill:var(--ln)"/>
+      <rect x="40" y="28" width="60" height="9" rx="4.5" style="fill:var(--sf2)"/><rect x="40" y="44" width="96" height="9" rx="4.5" style="fill:var(--sf2)"/>
+      <rect x="166" y="64" width="44" height="78" rx="9" style="fill:var(--bg);stroke:var(--acc)"  stroke-width="2.5"/>
+      <rect x="173" y="84" width="30" height="5" rx="2.5" style="fill:var(--ink)"/><rect x="173" y="94" width="22" height="5" rx="2.5" style="fill:var(--fut)"/><rect x="173" y="104" width="27" height="5" rx="2.5" style="fill:var(--fut)"/>
+    </svg>
+    <h2>Mitlesen statt rätseln</h2>
+    <p>Untertitel laufen auf dem Handy mit, während die Folge auf dem Fernseher läuft.</p>
+    <ol class="steps">
+      <li><b>1</b><span>Lade die .srt-Datei zur Folge.</span></li>
+      <li><b>2</b><span>Starte die Folge und drück im selben Moment auf Play.</span></li>
+      <li><b>3</b><span>Tipp auf eine Zeile, um zu ihrer Stelle zu springen.</span></li>
+    </ol>
+    <label class="cta">.srt-Datei laden<input id="file0" type="file"></label>
+  </div>
+  <button id="back" hidden>Zur aktuellen Stelle</button>
+  <div id="toast" hidden></div>
+</div>
+
+<style>
+footer{position:relative;z-index:3;flex:none;padding:6px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.time{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim)}
+.time span{width:42px}.time span:last-child{text-align:right}
+#seek{flex:1;-webkit-appearance:none;appearance:none;height:28px;background:transparent;cursor:pointer}
+#seek::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(var(--acc),var(--acc)) 0/var(--p,0%) 100% no-repeat,var(--sf2)}
+#seek::-moz-range-track{height:4px;border-radius:2px;background:var(--sf2)}
+#seek::-moz-range-progress{height:4px;border-radius:2px;background:var(--acc)}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);margin-top:-6px;border:0}
+#seek::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:0}
+.ctl{display:flex;align-items:center;justify-content:space-between;max-width:420px;width:100%;margin:0 auto}
+.sk{width:58px;height:48px;border-radius:14px;font-size:15px;color:var(--past);font-variant-numeric:tabular-nums}
+.sk:active{background:var(--sf2)}
+#play{width:68px;height:68px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 22px var(--glow)}
+#play:active{transform:scale(.96)}
+.go{display:flex;align-items:center;background:var(--sf);border-radius:14px;padding-left:14px;max-width:420px;width:100%;margin:0 auto}
+.go svg{flex:none;color:var(--dim)}
+.go input{flex:1;background:none;border:0;min-height:46px;padding:0 10px;font-size:16px;outline:none}
+.go input::placeholder{color:var(--dim)}
+.go button{min-height:46px;padding:0 16px;color:var(--acc);font-weight:700;font-size:15px}
+</style>
+<footer>
+  <div class="time"><span id="t">0:00</span><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position"><span id="dur">0:00</span></div>
+  <div class="ctl">
+    <button id="b10" class="sk" aria-label="10 Sekunden zurück">−10</button>
+    <button id="b1" class="sk" aria-label="1 Sekunde zurück">−1</button>
+    <button id="play" aria-label="Start"><svg id="pi" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+    <button id="f1" class="sk" aria-label="1 Sekunde vor">+1</button>
+    <button id="f10" class="sk" aria-label="10 Sekunden vor">+10</button>
+  </div>
+  <div class="go">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <input id="jump" inputmode="numeric" placeholder="Zeit vom TV, z. B. 1230" aria-label="Zu Zeit springen">
+    <button id="gob">Springen</button>
+  </div>
+</footer>
+
+<style>
+.sheet{position:fixed;inset:0;background:var(--scrim);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{background:var(--sf);border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:82vh;display:flex;flex-direction:column;padding:8px 18px calc(18px + env(safe-area-inset-bottom))}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--ln);margin:4px auto 12px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top h2{font-size:21px;margin:0;flex:1}
+#libl{overflow-y:auto;display:grid;gap:8px;margin-bottom:14px}
+#libl .it{display:flex;align-items:center;background:var(--sf2);border-radius:14px}
+#libl .on{box-shadow:inset 3px 0 0 var(--acc)}
+#libl .pick{flex:1;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:62px;justify-content:center}
+#libl .pick span{font-size:17px;overflow-wrap:anywhere}
+#libl small{color:var(--dim);font-size:13px}
+#libl .del{color:var(--dim)}
+#libl .none{color:var(--dim);margin:0 0 6px}
+.box{overflow-y:auto}
+#themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#themes button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border-radius:14px;text-align:left;border:2px solid transparent}
+#themes button[aria-pressed=true]{border-color:var(--acc)}
+#themes .sw{display:flex;width:100%;height:34px;border-radius:9px;overflow:hidden}
+#themes .sw i{flex:1}#themes .sw i:first-child{flex:2.4}
+#themes b{font-size:15px}#themes small{font-size:12px;opacity:.75;margin-top:-6px}
+.lbl{font-size:14px;color:var(--dim);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sf2);border-radius:14px;padding:4px;margin-bottom:8px}
+.seg button{min-height:44px;border-radius:11px;font-size:16px;color:var(--past)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+.hint{font-size:13px;color:var(--dim);margin:0 0 20px}
+.size{display:flex;align-items:center;gap:12px;background:var(--sf2);border-radius:14px;padding:6px}
+.size button{width:48px;height:44px;border-radius:11px;font-weight:700}
+.size button:active{background:var(--bg)}
+.size .pv{flex:1;text-align:center;white-space:nowrap;overflow:hidden}
+</style>
+<div id="lib" class="sheet" hidden><div class="box" role="dialog" aria-label="Gespeicherte Untertitel">
+  <div class="grab"></div>
+  <div class="top"><h2>Deine Untertitel</h2><button class="ic x" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div id="libl"></div>
+  <label class="cta">Neue .srt-Datei laden<input id="file" type="file"></label>
+</div></div>
+
+<div id="opts" class="sheet" hidden><div class="box" role="dialog" aria-label="Darstellung">
+  <div class="grab"></div>
+  <div class="top"><h2>Darstellung</h2><button class="ic x" aria-label="Schließen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <p class="lbl">Mitlaufen</p>
+  <div class="seg"><button id="mSmooth">Sanft</button><button id="mJump">Sprung</button></div>
+  <p class="hint" id="mhint"></p>
+  <p class="lbl">Sperrbildschirm</p>
+  <div class="seg"><button id="lkOff">Aus</button><button id="lkOn">Aktuelle Zeile</button></div>
+  <p class="hint" id="lkhint"></p>
+  <p class="lbl">Schriftgröße</p>
+  <div class="size" style="margin-bottom:20px"><button id="sm" aria-label="Schrift kleiner">A−</button><span class="pv" id="pv">Gut lesbar</span><button id="lg" aria-label="Schrift größer">A+</button></div>
+  <p class="lbl">Farben aus Sanzo Wadas <i>Dictionary of Color Combinations</i></p>
+  <div id="themes"></div>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),list=$('list');
+let subs=[],els=[],playing=false,base=0,startAt=0,key='',lock=null,lastKey='',userUntil=0;
+
+const toSec=s=>{const m=s.trim().replace(',','.').match(/(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)/);return m?(+(m[1]||0))*3600+(+m[2])*60+(+m[3]):0};
+const fmt=x=>{x=Math.max(0,Math.floor(x));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=String(x%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${s}`:`${m}:${s}`};
+const clean=t=>t.replace(/\{[^}]*\}/g,'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').trim();
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const short=n=>n.replace(/\.(srt|vtt|txt)$/i,'').replace(/[._]+/g,' ').replace(/\s+/g,' ').trim();
+
+function parse(txt){
+  txt=txt.replace(/\r/g,'').replace(/^﻿/,'');
+  const out=[];
+  for(const blk of txt.split(/\n\s*\n/)){
+    const lines=blk.split('\n');const i=lines.findIndex(l=>l.includes('-->'));
+    if(i<0)continue;
+    const [a,b]=lines[i].split('-->');
+    const text=clean(lines.slice(i+1).map(l=>l.trim()).filter(Boolean).reduce((a,l)=>a?a+(/^[-–]/.test(l)?'\n':' ')+l:l,''));
+    if(text)out.push({s:toSec(a),e:toSec(b.trim().split(/\s+/)[0]),t:text});
+  }
+  return out.sort((x,y)=>x.s-y.s);
+}
+
+const dur=()=>subs.length?subs[subs.length-1].e+5:0;
+const now=()=>playing?base+(performance.now()-startAt)/1000:base;
+function setTime(x){x=Math.max(0,Math.min(x,dur()));base=x;startAt=performance.now();userUntil=0;$('back').hidden=true;lastKey='';render(true);save();if(playing)schedule()}
+function idxAt(x){let lo=0,hi=subs.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(subs[m].s<=x){r=m;lo=m+1}else hi=m-1}return r}
+
+function build(){
+  list.innerHTML='';
+  els=subs.map((s,i)=>{const p=document.createElement('p');const ts=document.createElement('span');ts.className='ts';ts.textContent=fmt(s.s);p.append(ts,document.createTextNode(s.t));p.dataset.i=i;list.append(p);return p});
+}
+
+let mode='jump';try{mode=localStorage.getItem('submode')||'jump'}catch(e){}
+
+function scrollTo(el,smooth){
+  if(!el||Date.now()<userUntil)return;
+  const rel=el.offsetTop-stage.scrollTop,h=stage.clientHeight;
+  if(smooth&&rel>h*0.15&&rel+el.offsetHeight<h*0.7)return;
+  stage.scrollTop=Math.round(el.offsetTop-h*0.3);
+}
+let gy=null;
+function glide(snap){
+  if(!els.length)return;
+  if(Date.now()<userUntil){gy=null;return}
+  const x=now(),h=stage.clientHeight,i=idxAt(x);
+  let A,B,t0,t1;
+  if(i<0){A=B=els[0].offsetTop;t0=0;t1=1}
+  else{A=els[i].offsetTop;const n=els[i+1];B=n?n.offsetTop:A;t0=subs[i].s;t1=n?subs[i+1].s:t0+1}
+  const k=Math.max(0,Math.min(1,(x-t0)/Math.max(0.1,t1-t0)));
+  const target=A+(B-A)*k-h*0.3;
+  if(gy===null)gy=snap?target:stage.scrollTop;
+  if(snap)gy=target;else gy+=(target-gy)*0.05;
+  if(Math.abs(stage.scrollTop-gy)>=0.5)stage.scrollTop=gy;
+}
+
+let lastSec=-1,lastI=-1;
+function render(force){
+  const x=now(),sec=Math.floor(x);
+  if(sec!==lastSec||force){lastSec=sec;$('t').textContent=fmt(x);
+    if(document.activeElement!==$('seek'))$('seek').value=x;
+    $('seek').style.setProperty('--p',(dur()?x/dur()*100:0)+'%')}
+  if(!subs.length)return;
+  const i=idxAt(x),on=i>=0&&x<=subs[i].e;
+  const k=i+':'+on;
+  if(k===lastKey&&!force)return;
+  lastKey=k;
+  updateMeta(force);
+  if(document.hidden)return;
+  const lo=force?0:Math.max(0,Math.min(lastI,i)-1),hi=force?els.length-1:Math.min(els.length-1,Math.max(lastI,i)+1);
+  for(let j=lo;j<=hi;j++){
+    const c=j<i?'past':j===i?(on?'now':'gap'):'';
+    if(els[j].className!==c)els[j].className=c;
+  }
+  lastI=i;
+  if(mode==='smooth')glide(force);else scrollTo(els[Math.max(i,0)],!force);
+}
+
+let tickT=0,glideT=0;
+function nextEvent(x){const i=idxAt(x);let t=Math.floor(x)+1;
+  if(i>=0&&subs[i].e>x)t=Math.min(t,subs[i].e+0.01);
+  const n=subs[i+1];if(n)t=Math.min(t,n.s+0.01);return t}
+function tick(){clearTimeout(tickT);if(!playing)return;
+  render();const x=now();if(x>=dur()){toggle();return}
+  tickT=setTimeout(tick,Math.max(15,(nextEvent(x)-x)*1000))}
+function startGlide(){clearInterval(glideT);if(playing&&mode==='smooth')glideT=setInterval(()=>{if(!document.hidden)glide()},33)}
+function schedule(){tick();startGlide();if(!playing){clearTimeout(tickT);clearInterval(glideT)}}
+
+async function wake(on){
+  try{if(on&&'wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>lock=null)}
+  if(!on&&lock){await lock.release();lock=null}}catch(e){}
+}
+
+/* ---------- Sperrbildschirm: aktuelle Zeile als „Songtitel“ ----------
+   Läuft über eine stumme Audiowiedergabe, damit iOS die Medienanzeige zeigt. */
+const MS='mediaSession' in navigator;
+let lockOn=false;try{lockOn=localStorage.getItem('sublock')==='1'}catch(e){}
+let aud=null,lastMeta='';
+function silentUrl(){
+  const sr=8000,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+function lockAudio(){
+  const want=lockOn&&playing&&subs.length>0;
+  if(want){
+    if(!aud){aud=new Audio(silentUrl());aud.loop=true;aud.setAttribute('playsinline','')}
+    if(aud.paused)aud.play().catch(()=>toast('Sperrbildschirm: einmal auf Play tippen'));
+    updateMeta(true);
+  }else if(aud&&!aud.paused)aud.pause();
+  if(MS){try{navigator.mediaSession.playbackState=lockOn&&subs.length?(playing?'playing':'paused'):'none'}catch(e){}}
+}
+function updateMeta(force){
+  if(!lockOn||!MS||!subs.length)return;
+  const x=now(),i=idxAt(x),on=i>=0&&x<=subs[i].e;
+  const t=on?subs[i].t.replace(/\n/g,' '):'· · ·';
+  if(t!==lastMeta||force){
+    lastMeta=t;
+    try{navigator.mediaSession.metadata=new MediaMetadata({title:t,artist:short(key),album:'Untertitel',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch(e){}
+  }
+  try{navigator.mediaSession.setPositionState({duration:dur(),position:Math.min(Math.max(0,x),dur()),playbackRate:1})}catch(e){}
+}
+function stepLine(d){
+  if(!subs.length)return;
+  const x=now(),i=idxAt(x);
+  let j=d<0?(i>=0&&x-subs[i].s>1.5?i:i-1):i+1;
+  j=Math.max(0,Math.min(subs.length-1,j));setTime(subs[j].s+0.01);
+}
+if(MS){
+  const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,lockOn?f:null)}catch(e){}};
+  window.__setHandlers=()=>{
+    h('play',()=>{if(!playing)toggle()});
+    h('pause',()=>{if(playing)toggle()});
+    h('previoustrack',()=>stepLine(-1));
+    h('nexttrack',()=>stepLine(1));
+    h('seekto',d=>{if(d&&d.seekTime!=null)setTime(d.seekTime)});
+  };
+}
+function setLock(v,announce){
+  lockOn=v;try{localStorage.setItem('sublock',v?'1':'0')}catch(e){}
+  $('lkOff').setAttribute('aria-pressed',!v);$('lkOn').setAttribute('aria-pressed',v);
+  $('lkhint').textContent=!MS?'Dein Browser unterstützt das leider nicht.':v
+    ?'Die gesprochene Zeile erscheint auf dem Sperrbildschirm wie ein Songtitel, mit Play/Pause und Zeile vor/zurück. Experimentell: Dafür läuft stumm eine Audiowiedergabe. Andere Musik wird dabei pausiert, und iOS kann die App im Hintergrund beenden.'
+    :'Untertitel erscheinen nur in der App.';
+  if(window.__setHandlers)window.__setHandlers();
+  if(!v&&MS){try{navigator.mediaSession.metadata=null}catch(e){}}
+  lastMeta='';lockAudio();
+  if(announce)toast(v?'Sperrbildschirm: an':'Sperrbildschirm: aus');
+}
+$('lkOff').addEventListener('click',()=>setLock(false,true));
+$('lkOn').addEventListener('click',()=>{if(MS)setLock(true,true)});
+
+const PLAY='<path d="M7 4.5v15l12.5-7.5z"/>',PAUSE='<rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/>';
+function toggle(){
+  if(!subs.length){openSheet('lib');return}
+  if(playing){base=now();playing=false}else{startAt=performance.now();playing=true}
+  $('pi').innerHTML=playing?PAUSE:PLAY;$('play').setAttribute('aria-label',playing?'Pause':'Start');
+  status();wake(playing);save();schedule();lockAudio();
+}
+function status(){$('sub').textContent=!subs.length?'Keine Datei geladen':playing?'Läuft mit':'Pausiert'}
+
+function save(){try{if(key)localStorage.setItem('subpos:'+key,String(now()))}catch(e){}}
+setInterval(()=>playing&&save(),5000);
+
+const getLib=()=>{try{return JSON.parse(localStorage.getItem('sublib')||'[]')}catch(e){return[]}};
+function putLib(lib){for(;;){try{localStorage.setItem('sublib',JSON.stringify(lib));return}catch(e){if(lib.length<=1)return;lib.pop()}}}
+function loadText(name,text,store){
+  const parsed=parse(text);
+  if(!parsed.length){alertBox('In dieser Datei wurden keine Untertitel gefunden. Ist es wirklich eine .srt-Datei?');return false}
+  if(playing)toggle();
+  subs=parsed;key=name;$('name').textContent=short(name);
+  $('empty').hidden=true;build();
+  $('seek').max=dur();$('dur').textContent=fmt(dur());
+  let p=0;try{p=+localStorage.getItem('subpos:'+key)||0}catch(e){}
+  setTime(p>5?p:0);status();
+  const lib=getLib().filter(x=>x.name!==name);lib.unshift({name,text});putLib(lib.slice(0,15));
+  return true;
+}
+function alertBox(msg){$('sub').textContent=msg}
+function readFile(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{if(loadText(f.name,String(r.result)))closeSheets()};
+  r.readAsText(f);e.target.value='';
+}
+$('file').addEventListener('change',readFile);
+$('file0').addEventListener('change',readFile);
+
+function libHTML(){
+  const lib=getLib();
+  if(!lib.length)return '<p class="none">Noch nichts gespeichert. Jede Datei, die du lädst, landet automatisch hier.</p>';
+  return lib.map((x,i)=>{let pos=0;try{pos=+localStorage.getItem('subpos:'+x.name)||0}catch(e){}
+    return `<div class="it${x.name===key?' on':''}"><button class="pick" data-i="${i}"><span>${esc(short(x.name))}</span><small>${pos>5?'Weiter bei '+fmt(pos):'Noch nicht angefangen'}</small></button><button class="ic del" data-i="${i}" aria-label="Löschen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>`}).join('');
+}
+function openSheet(id){if(id==='lib')$('libl').innerHTML=libHTML();$(id).hidden=false}
+function closeSheets(){$('lib').hidden=true;$('opts').hidden=true}
+$('files').addEventListener('click',()=>openSheet('lib'));
+$('set').addEventListener('click',()=>openSheet('opts'));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('.x'))closeSheets()}));
+$('libl').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const lib=getLib(),x=lib[+b.dataset.i];if(!x)return;
+  if(b.classList.contains('del')){lib.splice(+b.dataset.i,1);putLib(lib);try{localStorage.removeItem('subpos:'+x.name)}catch(e){}$('libl').innerHTML=libHTML()}
+  else{loadText(x.name,x.text);closeSheets()}
+});
+
+const ICON_S='<path d="M12 4v16M7 15l5 5 5-5"/>',ICON_J='<path d="M6 5h12M6 12h12M6 19h12"/>';
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1600)}
+function setMode(m,announce){mode=m;if(typeof schedule==='function'&&playing)setTimeout(schedule);$('mi').innerHTML=m==='smooth'?ICON_S:ICON_J;$('mode').classList.toggle('on',m==='smooth');if(announce)toast(m==='smooth'?'Sanft: Text gleitet mit der Zeit':'Sprung: Text springt zeilenweise');$('mSmooth').setAttribute('aria-pressed',m==='smooth');$('mJump').setAttribute('aria-pressed',m!=='smooth');
+  $('mhint').textContent=m==='smooth'?'Der Text gleitet ohne Sprünge mit – schneller, wenn viel gesprochen wird, langsamer in Pausen.':'Der Text steht still und springt weiter, sobald die aktuelle Zeile zu weit unten ist.';
+  try{localStorage.setItem('submode',m)}catch(e){}lastKey='';render(true)}
+$('mSmooth').addEventListener('click',()=>setMode('smooth',true));
+$('mJump').addEventListener('click',()=>setMode('jump',true));
+$('mode').addEventListener('click',()=>setMode(mode==='smooth'?'jump':'smooth',true));
+
+let fs=22;try{fs=+localStorage.getItem('subfs')||22}catch(e){}
+function setFs(v){fs=Math.max(16,Math.min(36,v));list.style.setProperty('--fs',fs+'px');$('pv').style.fontSize=Math.min(fs,26)+'px';$('pv').textContent=fs<=18?'Kompakt':fs<=24?'Gut lesbar':fs<=30?'Groß':'Sehr groß';try{localStorage.setItem('subfs',fs)}catch(e){}lastKey='';render(true)}
+$('sm').addEventListener('click',()=>setFs(fs-2));
+$('lg').addEventListener('click',()=>setFs(fs+2));
+
+const userScroll=()=>{if(!subs.length)return;userUntil=Date.now()+5000;$('back').hidden=false};
+['touchstart','wheel'].forEach(ev=>stage.addEventListener(ev,userScroll,{passive:true}));
+setInterval(()=>{if(userUntil&&Date.now()>userUntil){userUntil=0;$('back').hidden=true;lastKey='';render(false)}},500);
+$('back').addEventListener('click',()=>{userUntil=0;$('back').hidden=true;lastKey='';render(false)});
+
+list.addEventListener('click',e=>{const p=e.target.closest('p');if(p)setTime(subs[+p.dataset.i].s+0.01)});
+$('play').addEventListener('click',toggle);
+[['b10',-10],['b1',-1],['f1',1],['f10',10]].forEach(([id,d])=>$(id).addEventListener('click',()=>setTime(now()+d)));
+$('seek').addEventListener('input',e=>setTime(+e.target.value));
+const jump=()=>{const v=$('jump').value.trim();if(!v)return;let p;if(/^\d+$/.test(v)&&v.length>2){const d=v.padStart(6,'0');p=[+d.slice(0,-4),+d.slice(-4,-2),+d.slice(-2)]}else p=v.split(/[:.,\s]/).map(Number);const s=p.length>2?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0];if(!isNaN(s)){setTime(s);$('jump').value='';$('jump').blur()}};
+$('gob').addEventListener('click',jump);
+$('jump').addEventListener('keydown',e=>{if(e.key==='Enter')jump()});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowLeft')setTime(now()-1);if(e.key==='ArrowRight')setTime(now()+1);if(e.key==='Escape')closeSheets()});
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(playing){lock=null;wake(true);lastKey='';render(true);schedule()}});
+
+const THEMES=[
+ {id:'166',n:'Schiefergrün',c:['#112f2c','#fbe6a0','#f48067']},
+ {id:'190',n:'Elfenbein',c:['#111314','#ebd3a2','#d96629']},
+ {id:'341',n:'Gletscher',c:['#253122','#a5c8d1','#f48067']},
+ {id:'310',n:'Schwefel',c:['#253122','#f5ecc2','#eeb480']},
+ {id:'276',n:'Muschel',c:['#111314','#fdd4bd','#f37f94']},
+ {id:'141',n:'Tyrisch',c:['#12354e','#afd472','#f37420']},
+ {id:'232',n:'Indigo',c:['#051230','#eeb480','#cc1236']},
+ {id:'303',n:'Neapel (hell)',c:['#fbe6a0','#253122','#f15a30']}];
+const h2=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mixc=(a,b,t)=>'#'+h2(a).map((x,i)=>Math.round(x*t+h2(b)[i]*(1-t)).toString(16).padStart(2,'0')).join('');
+const lumc=h=>{const [r,g,b]=h2(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const crc=(a,b)=>{const x=lumc(a),y=lumc(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const atLeast=(ink,bg,t,min)=>{let c=mixc(ink,bg,t);while(crc(c,bg)<min&&t<1){t+=.02;c=mixc(ink,bg,t)}return c};
+let theme='166';try{theme=localStorage.getItem('subtheme')||'166'}catch(e){}
+function setTheme(id){
+  const T=THEMES.find(t=>t.id===id)||THEMES[0];theme=T.id;const [bg,ink,acc]=T.c,r=document.documentElement.style;
+  const v={bg,ink,acc,on:crc(bg,acc)>=crc(ink,acc)?bg:ink,past:atLeast(ink,bg,.78,7),fut:atLeast(ink,bg,.56,4.6),dim:atLeast(ink,bg,.5,4),
+    sf:mixc(ink,bg,.08),sf2:mixc(ink,bg,.14),line:mixc(ink,bg,.18),ln:mixc(ink,bg,.24),gapbg:mixc(ink,bg,.04),glow:acc+'33',scrim:bg+'cc'};
+  for(const k in v)r.setProperty('--'+k,v[k]);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;
+  document.documentElement.style.colorScheme=lumc(bg)>.5?'light':'dark';
+  try{localStorage.setItem('subtheme',T.id)}catch(e){}
+  $('themes').innerHTML=THEMES.map(t=>`<button data-t="${t.id}" aria-pressed="${t.id===theme}" style="background:${t.c[0]};color:${t.c[1]}"><span class="sw">${t.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.n}</b><small>Nr. ${t.id}</small></button>`).join('');
+}
+$('themes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme(b.dataset.t)});
+setTheme(theme);
+setMode(mode);setFs(fs);setLock(lockOn&&MS);
+{const last=getLib()[0];if(last)loadText(last.name,last.text)}
+schedule();
+
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
