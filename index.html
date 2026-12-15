@@ -108,7 +108,7 @@ footer{position:relative;z-index:3;flex:none;padding:4px 16px calc(12px + env(sa
 .ctl{display:flex;align-items:center;justify-content:space-between;max-width:400px;width:100%;margin:0 auto}
 .sk{width:56px;height:48px;font-size:17px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
 .sk:active{opacity:.4}
-#play{width:64px;height:64px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center}
+#play{width:64px;height:64px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;box-shadow:0 6px 26px var(--glow),0 0 0 6px var(--glow2)}
 #play:active{opacity:.75}
 .go{display:flex;align-items:center;background:var(--sf);border-radius:10px;padding-left:12px;max-width:400px;width:100%;margin:0 auto}
 .go svg{flex:none;color:var(--dim)}
@@ -139,7 +139,8 @@ footer{position:relative;z-index:3;flex:none;padding:4px 16px calc(12px + env(sa
 .grab{width:36px;height:5px;border-radius:3px;background:var(--sf3);margin:6px auto 0}
 .top{position:sticky;top:0;z-index:2;background:var(--sheet);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -16px;padding:2px 12px 6px}
 .top h2{font-size:17px;font-weight:600;margin:0;text-align:center}
-.top .tx{justify-self:end;font-weight:600}
+.top .cx{justify-self:end;width:30px;height:30px;border-radius:50%;background:var(--sf2);color:var(--dim);display:grid;place-items:center;margin-right:4px}
+.top .cx:active{opacity:.5}
 #opts .box{height:auto;max-height:92vh;max-height:92dvh}
 .lbl{font-size:13px;color:var(--dim);margin:22px 16px 7px}
 .hint{font-size:13px;color:var(--dim);margin:7px 16px 0;line-height:1.35}
@@ -187,7 +188,7 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 </style>
 <div id="lib" class="sheet" hidden><div class="box" role="dialog" aria-label="Untertitel">
   <div class="grab"></div>
-  <div class="top"><span></span><h2>Untertitel</h2><button class="tx x" type="button">Fertig</button></div>
+  <div class="top"><span></span><h2>Untertitel</h2><button class="cx x" type="button" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 
   <form id="osf" autocomplete="off">
     <div class="search">
@@ -225,7 +226,7 @@ button.row:active,.rowbtn:active{background:var(--sf2)}
 
 <div id="opts" class="sheet" hidden><div class="box" role="dialog" aria-label="Darstellung">
   <div class="grab"></div>
-  <div class="top"><span></span><h2>Darstellung</h2><button class="tx x" type="button">Fertig</button></div>
+  <div class="top"><span></span><h2>Darstellung</h2><button class="cx x" type="button" aria-label="Schließen"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <p class="lbl">Mitlaufen</p>
   <div class="seg"><button id="mSmooth">Gleiten</button><button id="mJump">Springen</button></div>
   <p class="hint" id="mhint"></p>
@@ -686,7 +687,7 @@ function setTheme(id){
   const lay=dark?{sheet:mixc(ink,bg,.11),sf:mixc(ink,bg,.17),sf2:mixc(ink,bg,.23),sf3:mixc(ink,bg,.31),line:mixc(ink,bg,.26)}
                 :{sheet:mixc(ink,bg,.05),sf:bg,sf2:mixc(ink,bg,.08),sf3:mixc(ink,bg,.16),line:mixc(ink,bg,.16)};
   const v={bg,ink,acc,on:crc(bg,acc)>=crc(ink,acc)?bg:ink,past:atLeast(ink,bg,.72,6),fut:atLeast(ink,bg,.46,3.6),dim:atLeast(ink,bg,.5,4),
-    ...lay,scrim:bg+'cc',bg0:bg+'00'};
+    ...lay,scrim:bg+'cc',bg0:bg+'00',glow:acc+'55',glow2:acc+'1a'};
   for(const k in v)r.setProperty('--'+k,v[k]);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=bg;
   document.documentElement.style.colorScheme=lumc(bg)>.5?'light':'dark';
