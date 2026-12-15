@@ -524,6 +524,9 @@ function loadText(name,text,img,extra){
   if(playing)toggle();
   const old=getLib().find(x=>x.name===name)||{};
   const e={name,text,img:img||old.img||'',meta:old.meta,text2:old.text2,lang2:old.lang2,...(extra||{})};
+  // Ältere Einträge ohne Serien-Infos: Staffel und Folge aus dem Dateinamen lesen, Rest im Hintergrund nachschlagen
+  if(!e.meta){const mm=name.replace(/\.(srt|vtt|txt)$/i,'').match(/^(.*?)[\s._-]+S(\d{1,2})[\s._-]*E(\d{1,3})\b/i);
+    if(mm){e.meta={title:tc(mm[1].replace(/[._]+/g,' ').trim()),s:+mm[2],e:+mm[3]};setTimeout(()=>fillMeta(name),0)}}
   if(e.text2){const t2=pair(parsed,parse(e.text2));parsed.forEach((x,i)=>{if(t2[i])x.t2=t2[i]})}
   lang2=e.text2?e.lang2:'';
   subs=parsed;key=name;cur=e;setTitle(e.meta&&e.meta.title?e.meta.title:short(name));
@@ -536,6 +539,17 @@ function loadText(name,text,img,extra){
   lib.unshift(keep);putLib(lib.slice(0,15));
   nextUI();
   return true;
+}
+// Serien-ID und Folgenliste für einen älteren Eintrag nachtragen (Suche kostet keinen Download)
+async function fillMeta(name){
+  const x=getLib().find(y=>y.name===name);const m=x&&x.meta||(cur&&cur.name===name&&cur.meta);if(!m||m.fid)return;
+  try{const list=await osFeatures(m.title.toLowerCase());const hit=list.find(z=>z.kind==='tv');if(!hit)return;
+    const a=hit.a,seas=osSeasons(a);
+    const meta={...m,fid:String(a.feature_id),title:tc(a.title),lang:m.lang||os.lang||'de'};
+    if(seas.length)meta.eps=seas.map(z=>[z.season_number,z.episodes.map(q=>q.episode_number).sort((p,q)=>p-q)]);
+    const lib=getLib(),y=lib.find(z=>z.name===name);if(y){y.meta=meta;if(!y.img&&a.img_url)y.img=a.img_url;putLib(lib)}
+    if(cur&&cur.name===name){cur.meta=meta;if(!cur.img&&a.img_url){cur.img=a.img_url;setArt(cur.img)}setTitle(meta.title);status();nextUI()}
+  }catch(err){}
 }
 const pad2=n=>String(n).padStart(2,'0');
 const epCode=m=>m.s!=null&&m.e!=null?`S${pad2(m.s)}E${pad2(m.e)}`:'';
@@ -563,7 +577,7 @@ $('file0').addEventListener('change',readFile);
 const CHK='<svg class="chk" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 function libHTML(){
   const lib=getLib(),seen=new Set();
-  const rows=lib.map((x,i)=>[x,i]).filter(([x])=>{if(!x.meta||!x.meta.fid)return true;if(seen.has(x.meta.fid))return false;seen.add(x.meta.fid);return true});
+  const rows=lib.map((x,i)=>[x,i]).filter(([x])=>{if(!x.meta||!x.meta.fid)return true;const f=String(x.meta.fid);if(seen.has(f))return false;seen.add(f);return true});
   if(!rows.length)return '<div class="row"><small>Noch nichts geladen.</small></div>';
   return rows.map(([x,i])=>{let pos=0;try{pos=+localStorage.getItem('subpos:'+x.name)||0}catch(e){}
     const m=x.meta,title=m&&m.title?m.title:short(x.name),code=m?epCode(m):'';
@@ -580,7 +594,7 @@ document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if
 $('libl').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const lib=getLib(),x=lib[+b.dataset.i];if(!x)return;
   if(b.classList.contains('del')){ // bei Serien alle gespeicherten Folgen dieser Serie entfernen
-    const fid=x.meta&&x.meta.fid,gone=lib.filter((y,j)=>j===+b.dataset.i||(fid&&y.meta&&y.meta.fid===fid));
+    const fid=x.meta&&x.meta.fid,gone=lib.filter((y,j)=>j===+b.dataset.i||(fid&&y.meta&&String(y.meta.fid)===String(fid)));
     gone.forEach(y=>{try{localStorage.removeItem('subpos:'+y.name)}catch(e){}});putLib(lib.filter(y=>!gone.includes(y)));$('libl').innerHTML=libHTML()}
   else{loadText(x.name,x.text,x.img,x);closeSheets()}
 });
@@ -794,7 +808,7 @@ const osBest=hits=>hits.slice().sort((x,y)=>{const a=x.attributes,b=y.attributes
 // Serien-Infos zu einem Treffer, damit „Nächste Folge“ und die Bibliothek wissen, wo man ist
 function osMeta(a){
   const f=a.feature_details||{},show=osSel&&osSel.a;
-  const m={fid:f.parent_feature_id||(show&&show.feature_id)||f.feature_id,title:tc(f.parent_title||(show&&show.title)||f.title||f.movie_name||''),lang:a.language||$('osl').value};
+  const m={fid:String(f.parent_feature_id||(show&&show.feature_id)||f.feature_id),title:tc(f.parent_title||(show&&show.title)||f.title||f.movie_name||''),lang:a.language||$('osl').value};
   if(f.season_number!=null&&(f.episode_number!=null)){m.s=+f.season_number;m.e=+f.episode_number}
   else if(osSeason&&osLast&&osLast.episode_number){m.s=osSeason.season_number;m.e=osLast.episode_number}
   const seas=show&&osSel.seas;if(seas&&seas.length)m.eps=seas.map(z=>[z.season_number,z.episodes.map(e=>e.episode_number).sort((p,q)=>p-q)]);
