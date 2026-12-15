@@ -75,7 +75,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 #list::before{content:"";display:block;height:72vh}
 #list::after{content:"";display:block;height:40vh}
 #list{max-width:680px;margin:0 auto;padding:0 8px;--fs:22px;will-change:transform}
-#list p{margin:0 0 2px;padding:11px 14px 11px 0;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:baseline;font-size:var(--fs);line-height:1.42;white-space:pre-line;text-wrap:pretty;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;cursor:pointer;color:var(--fut);transition:color .25s ease-out,background-color .25s ease-out;border-radius:12px;contain:layout paint}
+#list p{margin:0 0 2px;padding:12px 14px 10px 10px;display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:12px;align-items:baseline;font-size:var(--fs);line-height:1.42;white-space:pre-line;text-wrap:pretty;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;cursor:pointer;color:var(--fut);transition:color .25s ease-out,background-color .25s ease-out;border-radius:12px;contain:layout paint}
 #list p.past{color:var(--fut)}
 #list p.now{color:var(--ink);background:var(--hl)}
 #list p.gap{color:var(--past);background:transparent;box-shadow:inset 0 0 0 1.5px var(--hl)}
@@ -91,7 +91,7 @@ header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inh
 #nextBtn svg{color:var(--acc)}
 #nextBtn:active{transform:scale(.95)}
 #nextBtn.busy,#nextRow .busy{opacity:.5;pointer-events:none}
-#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:9px 14px;border-radius:12px;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:4}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 76px);box-shadow:0 8px 24px #0006;transform:translateX(-50%);background:var(--sf2);color:var(--ink);font-size:15px;padding:9px 14px;border-radius:12px;width:max-content;max-width:calc(100% - 32px);text-align:center;z-index:60}
 /* Pfeil zur aktuellen Stelle: rund, gläsern, rechts über der Steuerleiste */
 #back{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(var(--fh,190px) + 14px);z-index:4;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--acc);
   background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 .5px #ffffff1f,0 6px 18px #00000059;
@@ -601,7 +601,10 @@ $('libl').addEventListener('click',e=>{
   else{loadText(x.name,x.text,x.img,x);closeSheets()}
 });
 
-let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,1600)}
+// Meldungen liegen über allen Menüs; im Folgen-Menü zusätzlich als Text darin. Längere Texte bleiben länger stehen.
+let tt;function toast(t,keep){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);
+  if(!$('show').hidden)$('shmsg').textContent=t;
+  if(!keep)tt=setTimeout(()=>el.hidden=true,Math.max(1800,t.length*70))}
 function setMode(m){mode=m;if(typeof schedule==='function'&&playing)setTimeout(schedule);
   $('mSmooth').setAttribute('aria-pressed',m==='smooth');$('mJump').setAttribute('aria-pressed',m!=='smooth');
   $('mhint').textContent=m==='smooth'?'Der Text bewegt sich gleichmäßig mit.':'Der Text steht still und springt weiter, wenn die Zeile unten ankommt.';
@@ -873,11 +876,11 @@ async function loadEp(n,lang,btn){
   const meta={...m,s:n.s,e:n.e,lang},name=epTitle(meta)+'.srt';
   const had=getLib().find(x=>x.name===name&&x.meta&&x.meta.lang===lang);
   if(had){if(loadText(had.name,had.text,had.img||cur.img,had)){closeSheets();toast(epCode(n)+' geladen')}return true}
-  if(btn)btn.classList.add('busy');toast('Lade '+epCode(n)+' …');
+  if(btn)btn.classList.add('busy');toast('Lade '+epCode(n)+' …',true);
   try{
     const q={parent_feature_id:m.fid,season_number:n.s,episode_number:n.e};
     const best=osBest(await osQuery({...q,languages:lang}));
-    if(!best){toast('Keine Untertitel für '+epCode(n)+' in dieser Sprache');return false}
+    if(!best){toast('Keine Untertitel für '+epCode(n)+' in dieser Sprache gefunden');return false}
     const {txt,remaining}=await osDownload(best.attributes.files[0].file_id);
     const sec=await osSecond(meta,q);
     if(loadText(name,txt,cur.img,{meta,text2:sec?sec.text2:'',lang2:sec?sec.lang2:''})){closeSheets();toast(remaining!=null?`${epCode(n)} geladen, noch ${remaining} Downloads heute`:epCode(n)+' geladen')}
