@@ -32,10 +32,15 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid va
 svg{display:block}
 .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
 .ic:active{background:var(--sf2)}
+/* Home-Bildschirm-App: iOS legt unter die Statusleiste eine Unschärfe-Zone –
+   Kopfzeile deshalb ein Stück tiefer beginnen lassen */
+@media (display-mode:standalone){body{padding-top:calc(env(safe-area-inset-top) + 14px)}}
+html.standalone body{padding-top:calc(env(safe-area-inset-top) + 14px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<script>if(navigator.standalone)document.documentElement.classList.add('standalone')</script>
 
 <style>
 header{position:relative;z-index:3;display:flex;align-items:center;gap:6px;padding:10px 10px 10px 16px}
