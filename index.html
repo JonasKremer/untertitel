@@ -602,6 +602,8 @@ $('libl').addEventListener('click',e=>{
 });
 
 // Meldungen liegen über allen Menüs; im Folgen-Menü zusätzlich als Text darin. Längere Texte bleiben länger stehen.
+addEventListener('error',e=>{try{toast('Fehler: '+(e.message||e.error)+(e.lineno?' (Zeile '+e.lineno+')':''))}catch(x){}});
+addEventListener('unhandledrejection',e=>{try{const r=e.reason;toast('Fehler: '+(r&&r.message||r))}catch(x){}});
 let tt;function toast(t,keep){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);
   if(!$('show').hidden)$('shmsg').textContent=t;
   if(!keep)tt=setTimeout(()=>el.hidden=true,Math.max(1800,t.length*70))}
@@ -724,8 +726,12 @@ let osHits=[],osLast=null,osSel=null,osSeason=null,osSugList=[],osSugN=0,osSugT=
 const tc=t=>(t||'').split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):w).join(' ');
 /* Vorschläge beim Tippen: Serien zuerst, dann Filme */
 async function osFeatures(q){
-  const get=type=>fetch(`${OSAPI}/features?query=${encodeURIComponent(q)}&type=${type}`,{headers:osHead(false,false)}).then(r=>r.ok?r.json():{data:[]}).catch(()=>({data:[]}));
+  let fail='';
+  const get=type=>fetch(`${OSAPI}/features?query=${encodeURIComponent(q)}&type=${type}`,{headers:osHead(false,false)})
+    .then(async r=>{if(r.ok)return r.json();fail=osErr(r.status,await r.json().catch(()=>null));return {data:[]}})
+    .catch(err=>{fail='Keine Verbindung zu OpenSubtitles ('+(err&&err.message||err)+').';return {data:[]}});
   const [tv,mv]=await Promise.all([get('tvshow'),get('movie')]);
+  if(fail&&!(tv.data||[]).length&&!(mv.data||[]).length)toast(fail);
   const list=[...(tv.data||[]).slice(0,6).map(x=>({kind:'tv',a:x.attributes})),...(mv.data||[]).slice(0,3).map(x=>({kind:'movie',a:x.attributes}))];
   // Genauer Titel zuerst, dann Titel, die so anfangen – sonst Reihenfolge von OpenSubtitles
   const sc=x=>{const t=(x.a.title||'').toLowerCase();return t===q?0:t.startsWith(q)?1:2};
@@ -872,7 +878,8 @@ function nearEnd(){const n=nextEp(cur&&cur.meta),b=$('nextBtn');
 setInterval(nearEnd,1000);
 // Eine bestimmte Folge in einer Sprache laden: erst aus „Zuletzt geladen“, sonst bester Treffer bei OpenSubtitles
 async function loadEp(n,lang,btn){
-  const m=cur&&cur.meta;if(!m||!m.fid||(btn&&btn.classList.contains('busy')))return false;
+  const m=cur&&cur.meta;if(!m||!m.fid){toast('Zu dieser Folge fehlen die Serien-Infos. Bitte über die Suche laden.');return false}
+  if(btn&&btn.classList.contains('busy'))return false;
   const meta={...m,s:n.s,e:n.e,lang},name=epTitle(meta)+'.srt';
   const had=getLib().find(x=>x.name===name&&x.meta&&x.meta.lang===lang);
   if(had){if(loadText(had.name,had.text,had.img||cur.img,had)){closeSheets();toast(epCode(n)+' geladen')}return true}
