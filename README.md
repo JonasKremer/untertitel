@@ -25,7 +25,7 @@ Ohne Anmeldung erlaubt OpenSubtitles 5 Downloads pro Tag. Mit einem kostenlosen 
 - **Zeile antippen** springt zu dieser Stelle.
 - **Pfeil rechts:** Wenn du weggescrollt hast, bringt dich der Pfeil zurück zur aktuellen Stelle. Er zeigt nach oben oder unten, je nachdem, wo sie liegt.
 - **Titel antippen** öffnet das Folgen-Menü: Staffel und Folge wechseln, die Sprache ändern oder über die Serie oben eine andere suchen.
-- **Nächste Folge:** Kurz vor dem Ende erscheint unten „Weiter mit S01E03“.
+- **Nächste Folge:** Kurz vor dem Ende erscheint unten „Weiter mit S1 E3“.
 
 ## Darstellung
 
