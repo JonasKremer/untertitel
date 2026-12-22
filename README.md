@@ -13,7 +13,7 @@ Untertitel als zweiter Bildschirm auf dem iPhone, für Serien und Filme, die auf
 ## Untertitel laden
 
 - **Suche:** Über das Menü oben rechts nach einer Serie oder einem Film suchen. Bei Serien zuerst Staffel und Folge wählen, dann einen der gefundenen Untertitel antippen. Die Untertitel kommen von [OpenSubtitles](https://www.opensubtitles.com).
-- **Eigene Datei:** Mit „Datei vom iPhone laden“ eine `.srt`- oder `.vtt`-Datei aus „Dateien“ öffnen.
+- **Eigene Datei:** Mit „Datei vom iPhone laden“ eine `.srt`- oder `.vtt`-Datei aus „Dateien“ öffnen. Auch ein `.zip` geht, ohne es zu entpacken, oder mehrere Folgen auf einmal.
 - **Zuletzt geladen:** Geladene Folgen bleiben gespeichert, pro Serie mit der Stelle, an der du aufgehört hast.
 
 Ohne Anmeldung erlaubt OpenSubtitles 5 Downloads pro Tag. Mit einem kostenlosen Konto, eingetragen in der Suche, sind es 20.
@@ -26,6 +26,7 @@ Ohne Anmeldung erlaubt OpenSubtitles 5 Downloads pro Tag. Mit einem kostenlosen 
 - **Pfeil rechts:** Wenn du weggescrollt hast, bringt dich der Pfeil zurück zur aktuellen Stelle. Er zeigt nach oben oder unten, je nachdem, wo sie liegt.
 - **Titel antippen** öffnet das Folgen-Menü: Staffel und Folge wechseln, die Sprache ändern oder über die Serie oben eine andere suchen.
 - **Nächste Folge:** Kurz vor dem Ende erscheint unten „Weiter mit S01E03“.
+- **Wieder einsteigen:** Wurde die App während der Folge geschlossen, bietet sie beim Öffnen an, zur Stelle am Fernseher zu springen.
 
 ## Darstellung
 
